@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { revalidatePath } from "next/cache";
 import { recordPromoUse } from "@/lib/promo";
 import { sendShopOrderEmails, type ShopOrder } from "@/lib/shop-order";
 import { orderRef } from "@/lib/site";
@@ -51,7 +52,12 @@ export async function POST(req: Request) {
       if (invError) console.error("Webhook Stripe : facture", invError.message);
       for (const item of (data.items ?? []) as { slug: string; qty: number }[]) {
         const { data: p } = await supabase.from("products").select("stock_qty").eq("slug", item.slug).maybeSingle();
-        if (p && p.stock_qty > 0) await supabase.from("products").update({ stock_qty: Math.max(0, p.stock_qty - item.qty) }).eq("slug", item.slug);
+        if (p && p.stock_qty > 0) {
+          await supabase.from("products").update({ stock_qty: Math.max(0, p.stock_qty - item.qty) }).eq("slug", item.slug);
+          // Le badge « En stock » des pages préparées à l'avance doit suivre tout de suite.
+          revalidatePath("/boutique", "layout");
+          revalidatePath("/");
+        }
       }
       if (data.promo_code) await recordPromoUse(data.promo_code, data.id, data.customer_email);
       await supabase.from("admin_activity").insert({

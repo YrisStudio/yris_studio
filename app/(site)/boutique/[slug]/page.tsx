@@ -9,6 +9,14 @@ import { Container, Mono } from "@/components/ui";
 import { getProduct, getProducts } from "@/lib/products";
 import { categoryLabel, formatPrice, materials, site } from "@/lib/site";
 
+// Fiches préparées à l'avance pour chaque article, rafraîchies toutes les 5 minutes et dès
+// qu'un article change dans le gestionnaire. Un nouvel article est préparé à sa première visite.
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  return (await getProducts()).map((p) => ({ slug: p.slug }));
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return { title: "Article introuvable" };

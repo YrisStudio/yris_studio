@@ -6,6 +6,9 @@ import { Container, Eyebrow, Mono, PrimaryLink, SecondaryLink, SectionTitle, Tex
 import { getProducts } from "@/lib/products";
 import { materials } from "@/lib/site";
 
+// Page préparée à l'avance, rafraîchie toutes les 5 minutes et dès qu'un article change.
+export const revalidate = 300;
+
 const title = "Vos idées. Imprimées.".split(" ");
 
 

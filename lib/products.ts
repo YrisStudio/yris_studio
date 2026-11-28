@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { authEnabled, createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import type { Category, Product } from "@/lib/site";
 
 // Articles de la boutique, lus dans la table products (gérée dans Gestionnaire → Produits).
@@ -49,9 +49,10 @@ export const toProduct = (r: ProductRow): Product => ({
 });
 
 // Articles en vente, dans l'ordre choisi. Mis en cache le temps d'une requête.
+// Lecture sans cookies : l'accueil et la boutique restent des pages préparées à l'avance.
 export const getProducts = cache(async (): Promise<Product[]> => {
-  if (!authEnabled) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
+  if (!supabase) return [];
   const { data, error } = await supabase.from("products").select(productColumns).eq("active", true).order("position").order("name");
   if (error) console.error("Produits :", error.message);
   return ((data ?? []) as ProductRow[]).map(toProduct);
@@ -65,8 +66,8 @@ export type Collection = { slug: string; name: string; description: string | nul
 
 // Collections de la boutique (« Idées cadeaux », « Spécial voiture »…).
 export const getCollections = cache(async (): Promise<Collection[]> => {
-  if (!authEnabled) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
+  if (!supabase) return [];
   const { data } = await supabase.from("collections").select("slug, name, description, position").order("position").order("name");
   return (data ?? []) as Collection[];
 });

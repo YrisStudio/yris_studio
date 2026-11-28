@@ -1,13 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Rafraîchit la session Supabase à chaque visite. Aucune page n'est bloquée ici :
-// seules /compte et la commande demandent d'être connecté, et elles le vérifient elles-mêmes.
+// Rafraîchit la session Supabase sur les pages qui lisent le compte côté serveur. Aucune page
+// n'est bloquée ici : elles vérifient elles-mêmes. Les pages publiques (accueil, boutique,
+// pages légales) n'y passent pas : elles sont servies tout de suite, sans appel à Supabase.
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   let response = NextResponse.next({ request });
   if (!url || !key) return response;
+  // Visiteur jamais connecté : pas de session à rafraîchir.
+  if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return response;
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -26,5 +29,14 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: [
+    "/admin/:path*",
+    "/compte/:path*",
+    "/connexion/:path*",
+    "/auth/:path*",
+    "/imprimer/:path*",
+    "/panier/:path*",
+    "/demande",
+    "/signaler",
+  ],
 };

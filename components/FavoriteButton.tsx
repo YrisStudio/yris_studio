@@ -1,23 +1,27 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
 import { toggleFavorite } from "@/app/(site)/boutique/actions";
+import { setFavoriteLocal, useFavoriteSlugs } from "@/lib/favorites-client";
 
 export default function FavoriteButton({ slug, initial, name }: { slug: string; initial: boolean; name: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
-  const [favorite, setFavorite] = useOptimistic(initial);
+  const slugs = useFavoriteSlugs();
+  const favorite = slugs ? slugs.has(slug) : initial;
 
   function onClick() {
+    const next = !favorite;
+    setFavoriteLocal(slug, next);
     startTransition(async () => {
-      setFavorite(!favorite);
-      const res = await toggleFavorite(slug, !favorite);
-      if (!res.ok && res.needLogin) {
-        router.push(`/connexion?raison=favoris&next=${encodeURIComponent(pathname)}`);
-      } else if (res.ok) {
+      const res = await toggleFavorite(slug, next);
+      if (!res.ok) {
+        setFavoriteLocal(slug, !next);
+        if (res.needLogin) router.push(`/connexion?raison=favoris&next=${encodeURIComponent(pathname)}`);
+      } else if (pathname.startsWith("/compte")) {
         router.refresh();
       }
     });
