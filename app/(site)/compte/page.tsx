@@ -254,16 +254,20 @@ export default async function ComptePage() {
           )}
 
           {referral && (
-            <div className="mt-12 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-panel-2 p-6">
-              <Gift className="size-8 shrink-0 text-accent" strokeWidth={1.5} aria-hidden />
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">Parrainez un ami</p>
-                <p className="mt-0.5 text-sm text-muted">
-                  Il a {REFERRAL_PERCENT} % de réduction sur sa première commande avec votre code, et vous recevez un bon de {formatPrice(REFERRAL_REWARD_CENTS)} dès qu&apos;il
-                  a payé.
-                </p>
+            <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-line bg-panel-2 p-5 sm:flex-row sm:items-center sm:p-6">
+              <div className="flex min-w-0 flex-1 items-start gap-4">
+                <Gift className="size-8 shrink-0 text-accent" strokeWidth={1.5} aria-hidden />
+                <div className="min-w-0">
+                  <p className="font-medium">Parrainez un ami</p>
+                  <p className="mt-0.5 text-sm text-muted">
+                    Il a {REFERRAL_PERCENT} % de réduction sur sa première commande avec votre code, et vous recevez un bon de{" "}
+                    {formatPrice(REFERRAL_REWARD_CENTS)}{" "}dès qu&apos;il a payé.
+                  </p>
+                </div>
               </div>
-              <p className="select-all rounded-lg border border-dashed border-accent px-4 py-2 font-mono text-lg tracking-wider">{referral.code}</p>
+              <p className="select-all self-stretch rounded-lg border border-dashed border-accent px-4 py-2 text-center font-mono text-lg tracking-wider sm:self-auto">
+                {referral.code}
+              </p>
             </div>
           )}
 
