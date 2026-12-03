@@ -24,7 +24,6 @@ type Order = {
   kind: string;
   product_name: string | null;
   quantity: number;
-  material: string | null;
   details: string | null;
   estimated_cents: number | null;
   final_cents: number | null;
@@ -85,7 +84,7 @@ export default async function ComptePage() {
   const [{ data }, favoriteSlugs] = await Promise.all([
     supabase
       .from("orders")
-      .select("id, kind, product_name, quantity, material, details, estimated_cents, final_cents, status, created_at, carrier, tracking_number")
+      .select("id, kind, product_name, quantity, details, estimated_cents, final_cents, status, created_at, carrier, tracking_number")
       // Un admin peut lire toutes les commandes : ici on ne veut que les siennes.
       .eq("user_id", user.id)
       .or("payment.is.null,payment.eq.payée")
@@ -205,7 +204,6 @@ export default async function ComptePage() {
                         </p>
                         <p className="mt-0.5 text-sm text-muted">
                           {[
-                            o.material,
                             o.final_cents !== null
                               ? formatPrice(o.final_cents)
                               : o.estimated_cents !== null

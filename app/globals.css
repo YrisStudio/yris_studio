@@ -306,7 +306,7 @@ button:disabled {
     font-size: 112px;
   }
 }
-/* Fines lignes de couches, comme sur une vraie pièce en PLA. */
+/* Fines lignes de couches, comme sur une vraie pièce imprimée. */
 .print-layers {
   color: transparent;
   background-image: repeating-linear-gradient(

@@ -4,7 +4,7 @@ import { startTransition, useActionState, useState } from "react";
 import { CheckCircle2, LoaderCircle, Paperclip } from "lucide-react";
 import { sendRequest, type RequestState } from "./actions";
 import Link from "next/link";
-import { MAX_FILES_BYTES, formatPrice, materials, requestTypes, type RequestType } from "@/lib/site";
+import { MAX_FILES_BYTES, formatPrice, requestTypes, type RequestType } from "@/lib/site";
 
 // Seuls les articles à prix fixe se commandent directement (fournis par la page).
 type Orderable = { slug: string; name: string; priceCents: number | null };
@@ -200,17 +200,6 @@ export default function RequestForm({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="material" className={label}>Matériau</label>
-              <select id="material" name="material" defaultValue="" className={field}>
-                <option value="">Conseillez-moi</option>
-                {materials.map((m) => (
-                  <option key={m.name} value={m.name}>
-                    {m.name} · {m.use}
-                  </option>
-                ))}
-              </select>
-            </div>
             <div>
               <label htmlFor="quantity" className={label}>Quantité</label>
               <input id="quantity" name="quantity" type="number" min={1} max={1000} defaultValue={1} className={field} />

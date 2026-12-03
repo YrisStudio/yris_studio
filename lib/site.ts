@@ -12,7 +12,6 @@ export const site = {
 export const nav = [
   { href: "/boutique", label: "Boutique" },
   { href: "/#fonctionnement", label: "Fonctionnement" },
-  { href: "/#materiaux", label: "Matériaux" },
 ];
 
 // Les trois façons de travailler avec nous. L'id sert aussi de paramètre ?type= sur /demande.
@@ -70,14 +69,9 @@ export type Product = {
   collections: string[];
 };
 
-export const materials = [
-  { name: "PLA", use: "Objets du quotidien, déco, prototypes", heat: "jusqu'à 55 °C" },
-  { name: "PETG", use: "Pièces solides, intérieur auto, usage extérieur", heat: "jusqu'à 75 °C" },
-];
-
 export const steps = [
   { title: "Vous envoyez", text: "Un article de la boutique, un fichier 3D, une photo ou juste une description." },
-  { title: "On vous répond", text: "Prix, matériau et délai sous 48 heures. Vous validez, ou on ajuste." },
+  { title: "On vous répond", text: "Prix et délai sous 48 heures. Vous validez, ou on ajuste." },
   { title: "On imprime", text: "Votre pièce est imprimée, vérifiée, puis expédiée ou remise en main propre." },
 ];
 
@@ -88,11 +82,11 @@ export const faq = [
   },
   {
     q: "Comment est calculé le prix ?",
-    a: "Selon la taille de la pièce, la quantité de matière, le matériau et le temps d'impression. Le devis est gratuit et sans engagement.",
+    a: "Selon la taille de la pièce, la quantité de matière et le temps d'impression. Le devis est gratuit et sans engagement.",
   },
   {
     q: "Les pièces auto résistent-elles à la chaleur ?",
-    a: "Pour l'intérieur d'une voiture, on utilise du PETG : il tient jusqu'à 75 °C, bien plus que le PLA. Pour une pièce posée en plein soleil sur le tableau de bord, on en parle ensemble avant de l'imprimer.",
+    a: "Oui : pour l'intérieur d'une voiture, on choisit une matière qui résiste à la chaleur de l'habitacle. Pour une pièce posée en plein soleil sur le tableau de bord, on en parle ensemble avant de l'imprimer.",
   },
   {
     q: "Comment se passe le paiement ?",

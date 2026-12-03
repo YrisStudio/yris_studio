@@ -1,9 +1,6 @@
 import { Box, Car, Clock, FileBox, House, Layers, LampDesk, Package, Euro, Wrench, type LucideIcon } from "lucide-react";
 import { Mono } from "@/components/ui";
-import { materials, type Category } from "@/lib/site";
-
-// Résistance à la chaleur, en °C, pour les barres du comparatif.
-const heatValues: Record<string, number> = { PLA: 55, PETG: 75 };
+import { type Category } from "@/lib/site";
 
 function Stat({ icon: Icon, label, value, note }: { icon: LucideIcon; label: string; value: string; note?: string }) {
   return (
@@ -22,7 +19,7 @@ function Stat({ icon: Icon, label, value, note }: { icon: LucideIcon; label: str
 
 // Faux tableau de bord du hero : un exemple de devis tel que le client le reçoit.
 export function QuoteDashboard() {
-  const tabs = ["Devis", "Commandes", "Fichiers", "Matériaux"];
+  const tabs = ["Devis", "Commandes", "Fichiers", "Suivi"];
   // Courbe de progression de l'impression (couches par quart d'heure).
   const pts = [0, 6, 14, 20, 31, 38, 52, 60, 71, 80, 88, 100];
   const path = pts.map((v, i) => `${i === 0 ? "M" : "L"}${(i / (pts.length - 1)) * 300},${100 - v * 0.9}`).join(" ");
@@ -62,7 +59,7 @@ export function QuoteDashboard() {
       </div>
 
       <div className="mx-5 grid grid-cols-2 overflow-hidden rounded-xl border border-line sm:grid-cols-5">
-        <Stat icon={Layers} label="Matériau" value="PETG" note="tient 75 °C" />
+        <Stat icon={Layers} label="Couleur" value="Noir" note="au choix" />
         <Stat icon={Package} label="Quantité" value="10" />
         <Stat icon={Clock} label="Impression" value="3 h 20" />
         <Stat icon={Box} label="Matière" value="46 g" />
@@ -97,19 +94,21 @@ export function QuoteDashboard() {
         </div>
 
         <div className="rounded-xl border border-line p-4">
-          <p className="font-mono text-[13px] text-fg">Résistance à la chaleur</p>
-          <p className="font-mono text-[10px] text-muted">Par matériau, en °C</p>
-          <div className="mt-5 space-y-3.5">
-            {materials.map((m, i) => (
-              <div key={m.name} className="grid grid-cols-[48px_1fr_48px] items-center gap-3 font-mono text-[11px]">
-                <span className={m.name === "PETG" ? "text-fg" : "text-muted"}>{m.name}</span>
-                <span className="h-3 overflow-hidden rounded-sm bg-fg/5">
-                  <span
-                    className="grow-x block h-full rounded-sm bg-gradient-to-r from-accent to-accent-2"
-                    style={{ width: `${heatValues[m.name]}%`, opacity: m.name === "PETG" ? 1 : 0.45, ["--d2" as string]: `${i * 120}ms` }}
-                  />
-                </span>
-                <span className="text-right text-fg/80">{heatValues[m.name]} °C</span>
+          <p className="font-mono text-[13px] text-fg">Suivi de la commande</p>
+          <p className="font-mono text-[10px] text-muted">Mis à jour à chaque étape</p>
+          <div className="mt-5 space-y-3">
+            {[
+              { k: "Devis validé", v: "lun. 10:12", s: "done" },
+              { k: "Impression", v: "en cours", s: "now" },
+              { k: "Contrôle", v: "à venir", s: "next" },
+              { k: "Expédition", v: "à venir", s: "next" },
+            ].map((r) => (
+              <div key={r.k} className="grid grid-cols-[14px_1fr_auto] items-center gap-3 font-mono text-[11px]">
+                <span
+                  className={`size-3 rounded-full ${r.s === "done" ? "bg-accent" : r.s === "now" ? "animate-pulse-dot bg-accent-2" : "border border-fg/25"}`}
+                />
+                <span className={r.s === "next" ? "text-muted" : "text-fg"}>{r.k}</span>
+                <span className="text-right text-fg/60">{r.v}</span>
               </div>
             ))}
           </div>
@@ -142,7 +141,7 @@ export function StepUpload() {
 
 export function StepQuote() {
   const rows = [
-    { k: "Matériau", v: "PETG" },
+    { k: "Couleur", v: "Noir" },
     { k: "Impression", v: "3 h 20" },
     { k: "Quantité", v: "10" },
   ];
@@ -225,7 +224,7 @@ export function CarPartCard() {
           </text>
         </svg>
         <div className="mt-3 flex justify-between font-mono text-[11px]">
-          <span className="text-muted">PETG · tient jusqu&apos;à 75 °C</span>
+          <span className="text-muted">Résiste à la chaleur</span>
           <span className="text-fg">Aux cotes d&apos;origine</span>
         </div>
       </div>

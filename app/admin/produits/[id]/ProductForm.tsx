@@ -4,7 +4,7 @@ import { useActionState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Trash2 } from "lucide-react";
 import { deleteProduct, saveProduct, type ProductState } from "../actions";
-import { categories, categoryLabel, materials, type Product } from "@/lib/site";
+import { categories, categoryLabel, filamentMaterials, type Product } from "@/lib/site";
 
 const field =
   "w-full rounded-md border border-line bg-bg/60 px-2.5 py-1.5 text-base text-fg outline-none transition placeholder:text-muted/50 focus:border-accent sm:text-[13px]";
@@ -75,8 +75,8 @@ export default function ProductForm({ product, collections }: { product: Product
           </label>
           <input id="p-mat" name="material" list="p-materials" maxLength={40} defaultValue={product?.material ?? "PLA"} className={field} />
           <datalist id="p-materials">
-            {materials.map((m) => (
-              <option key={m.name} value={m.name} />
+            {filamentMaterials.map((m) => (
+              <option key={m} value={m} />
             ))}
             <option value="Selon usage" />
           </datalist>

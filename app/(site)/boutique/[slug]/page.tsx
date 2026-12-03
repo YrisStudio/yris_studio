@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Clock, Flame, Layers, Truck } from "lucide-react";
+import { ChevronLeft, Clock, Truck } from "lucide-react";
 import BuyBox from "./BuyBox";
 import Gallery from "./Gallery";
 import { ProductCard } from "@/components/sections";
 import { Container, Mono } from "@/components/ui";
 import { getProduct, getProducts } from "@/lib/products";
-import { categoryLabel, formatPrice, materials, site } from "@/lib/site";
+import { categoryLabel, formatPrice, site } from "@/lib/site";
 
 // Fiches préparées à l'avance pour chaque article, rafraîchies toutes les 5 minutes et dès
 // qu'un article change dans le gestionnaire. Un nouvel article est préparé à sa première visite.
@@ -34,10 +34,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   const all = await getProducts();
   const related = [...all.filter((p) => p.category === product.category && p.slug !== slug), ...all.filter((p) => p.category !== product.category)].slice(0, 3);
-  const heat = materials.find((m) => m.name === product.material)?.heat;
   const facts = [
-    { icon: Layers, label: "Matière", value: product.material },
-    ...(heat ? [{ icon: Flame, label: "Résiste", value: heat }] : []),
     {
       icon: Clock,
       label: product.stockQty > 0 ? "Disponibilité" : "Fabrication",
@@ -90,7 +87,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
           <div className="lg:pt-2">
             <Mono>
-              {categoryLabel(product.category)} · {product.material}
+              {categoryLabel(product.category)}
             </Mono>
             <h1 className="mt-2 text-4xl font-medium tracking-tight sm:text-5xl">{product.name}</h1>
             <p className={`mt-4 font-mono text-2xl ${product.priceCents === null ? "text-muted" : ""}`}>{formatPrice(product.priceCents)}</p>

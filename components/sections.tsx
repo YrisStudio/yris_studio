@@ -3,7 +3,7 @@ import { CategoryGlyph, StepPrint, StepQuote, StepUpload } from "@/components/Ar
 import { ScrollWords, Spotlight } from "@/components/motion";
 import { Container, Eyebrow, Mono, PrimaryLink, SecondaryLink, SectionTitle } from "@/components/ui";
 import FavoriteButton from "@/components/FavoriteButton";
-import { faq, formatPrice, materials, steps, type Product } from "@/lib/site";
+import { faq, formatPrice, steps, type Product } from "@/lib/site";
 
 // Délai d'apparition en cascade pour une liste d'éléments.
 export const stagger = (i: number, step = 90) => ({ "--d": `${i * step}ms` }) as React.CSSProperties;
@@ -52,7 +52,7 @@ export function ProductCard({
           )}
         </div>
         <Mono className="mt-5">
-          {product.category} · {product.material}
+          {product.category}
         </Mono>
         <h3 className="mt-1 text-lg font-medium tracking-tight">
           <Link href={`/boutique/${product.slug}`} className="hover:underline hover:underline-offset-4">
@@ -74,12 +74,12 @@ export function ProductCard({
   );
 }
 
-export function MaterialsMarquee() {
-  const items = [...materials.map((m) => m.name), ".stl", ".3mf", ".obj", ".step"];
+export function FilesMarquee() {
+  const items = [".stl", ".3mf", ".obj", ".step", "Photo", "Mesures", "Croquis"];
   return (
     <div className="border-y border-line py-10">
       <p className="mb-7 text-center font-mono text-[11px] uppercase tracking-wider text-muted">
-        Matériaux et fichiers acceptés
+        Fichiers et infos acceptés
       </p>
       <div className="marquee overflow-hidden">
         <div className="marquee-track flex w-max">
@@ -149,33 +149,6 @@ export function HowItWorks() {
             );
           })}
         </ol>
-      </Container>
-    </section>
-  );
-}
-
-export function Materials() {
-  return (
-    <section id="materiaux" className="py-28">
-      <Container>
-        <div data-reveal>
-          <SectionTitle
-            eyebrow="Matériaux"
-            title="Le bon matériau pour chaque pièce."
-            intro="On vous conseille selon l'usage. Vous n'avez rien à choisir si vous ne savez pas."
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {materials.map((m, i) => (
-            <div key={m.name} data-reveal style={stagger(i)}>
-              <Spotlight className="h-full p-6">
-                <p className="text-5xl font-medium tracking-tight transition-colors group-hover:text-accent-2">{m.name}</p>
-                <p className="mt-6 text-sm text-fg/90">{m.use}</p>
-                <p className="mt-1 font-mono text-[11px] text-muted">Tient {m.heat}</p>
-              </Spotlight>
-            </div>
-          ))}
-        </div>
       </Container>
     </section>
   );

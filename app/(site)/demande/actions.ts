@@ -27,7 +27,6 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
   const name = get("name");
   const email = get("email");
   const phone = get("phone");
-  const material = get("material");
   const quantity = Math.min(Math.max(parseInt(get("quantity")) || 1, 1), 1000);
   const details = get("details");
   const product = (await getProducts()).find((p) => p.slug === get("article") && p.priceCents !== null);
@@ -81,7 +80,6 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
       product_slug: type === "commande" ? product?.slug : null,
       product_name: type === "commande" ? product?.name : null,
       quantity,
-      material: material || null,
       details: details || null,
       files: fileNames,
       estimated_cents: estimatedCents,
@@ -109,7 +107,6 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
       ...(article ? ([["Article", article]] as [string, string][]) : []),
       ["Quantité", String(quantity)],
       ...(estimatedCents ? ([["Total estimé", formatPrice(estimatedCents)]] as [string, string][]) : []),
-      ["Matériau", material || "à conseiller"],
       ["Fichiers", files.length ? files.map((f) => f.name).join(", ") : "aucun"],
     ],
   });

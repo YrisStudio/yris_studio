@@ -1,16 +1,22 @@
 import { FileUp, Lightbulb, ShoppingBag } from "lucide-react";
 import { CarPartCard, QuoteDashboard } from "@/components/Art";
 import { CountUp, Spotlight, TiltOnScroll } from "@/components/motion";
-import { Faq, FinalCta, HowItWorks, Manifesto, Materials, MaterialsMarquee, ProductCard, stagger } from "@/components/sections";
+import { Faq, FilesMarquee, FinalCta, HowItWorks, Manifesto, ProductCard, stagger } from "@/components/sections";
 import { Container, Eyebrow, Mono, PrimaryLink, SecondaryLink, SectionTitle, TextLink } from "@/components/ui";
 import { getProducts } from "@/lib/products";
-import { materials } from "@/lib/site";
 
 // Page préparée à l'avance, rafraîchie toutes les 5 minutes et dès qu'un article change.
 export const revalidate = 300;
 
 const title = "Vos idées. Imprimées.".split(" ");
 
+
+const files = [
+  { ext: ".stl", use: "Le plus courant" },
+  { ext: ".3mf", use: "Avec réglages" },
+  { ext: ".obj", use: "Modèle 3D" },
+  { ext: ".step", use: "Fichier CAO" },
+];
 
 const starts = [
   { icon: FileUp, title: "Sur mesure", text: "Un fichier STL, une photo ou des mesures. On s'occupe du reste.", href: "/demande?type=sur-mesure", cta: "Envoyer" },
@@ -66,7 +72,7 @@ export default async function Home() {
         </Container>
       </section>
 
-      <MaterialsMarquee />
+      <FilesMarquee />
 
       {/* Blanc */}
       <Manifesto />
@@ -129,21 +135,20 @@ export default async function Home() {
 
             <div data-reveal style={stagger(4)} className="md:col-span-2">
               <Spotlight className="h-full p-6">
-                <Mono>Matériaux</Mono>
-                <div className="mt-6 grid grid-cols-2 gap-3">
-                  {materials.map((m) => (
+                <Mono>Fichiers acceptés</Mono>
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {files.map((f) => (
                     <div
-                      key={m.name}
+                      key={f.ext}
                       className="rounded-lg border border-line bg-panel-2 p-3 transition-all duration-300 hover:-translate-y-1 hover:border-accent"
                     >
-                      <p className="text-xl font-medium">{m.name}</p>
-                      <p className="mt-1 text-[12px] text-fg/80">{m.use}</p>
-                      <p className="mt-1 font-mono text-[10px] text-muted">{m.heat}</p>
+                      <p className="font-mono text-xl font-medium">{f.ext}</p>
+                      <p className="mt-1 text-[12px] text-fg/80">{f.use}</p>
                     </div>
                   ))}
                 </div>
                 <div className="relative mt-5">
-                  <TextLink href="/#materiaux">Lequel choisir</TextLink>
+                  <TextLink href="/demande?type=sur-mesure">Pas de fichier ? Une photo suffit</TextLink>
                 </div>
               </Spotlight>
             </div>
@@ -151,10 +156,8 @@ export default async function Home() {
         </Container>
       </section>
 
-      {/* Noir */}
-      <Materials />
-      {/* Noir : pièces auto, juste après les matériaux */}
-      <section className="relative overflow-hidden pb-28 pt-4">
+      {/* Noir : pièces auto */}
+      <section className="relative overflow-hidden py-28">
         <div className="pointer-events-none absolute -right-40 top-1/2 h-96 w-96 -translate-y-1/2 rounded-full bg-fg/[0.05] blur-[120px]" />
         <Container className="relative grid items-center gap-16 md:grid-cols-2">
           <div data-reveal>
@@ -163,8 +166,8 @@ export default async function Home() {
               La pièce introuvable, recréée.
             </h2>
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-muted">
-              Clips, caches, boutons, supports. Reproduits d&apos;après votre pièce cassée, en PETG, solide et résistant à
-              la chaleur de l&apos;habitacle.
+              Clips, caches, boutons, supports. Reproduits d&apos;après votre pièce cassée, solides et résistants à la
+              chaleur de l&apos;habitacle.
             </p>
             <div className="mt-8">
               <PrimaryLink href="/demande?type=sur-mesure">Demander une pièce auto</PrimaryLink>
