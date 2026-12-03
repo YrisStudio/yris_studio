@@ -57,7 +57,7 @@ insert into public.products (slug, name, category, price_cents, material, summar
   ('bouton-tableau-de-bord', 'Bouton de tableau de bord', 'Auto', null, 'PETG', 'Un bouton cassé ou introuvable ? On le remodélise et on l''imprime.', '{}', false, 4),
   ('organiseur-tiroir', 'Organiseur de tiroir', 'Maison', 900, 'PLA', 'Modulable, aux dimensions exactes de votre tiroir.', '{Blanc,Noir,Gris,Vert}', true, 5),
   ('crochets-muraux', 'Crochets muraux', 'Maison', 600, 'PETG', 'Robustes et discrets, lot de 4. Couleur au choix.', '{Blanc,Noir,Gris}', false, 6),
-  ('support-casque', 'Support de casque', 'Bureau', 1500, 'PLA', 'Se fixe sous le bureau, libère de la place.', '{Noir,Blanc}', true, 7),
+  ('support-casque', 'Support de casque', 'Bureau', 1500, 'PLA', 'Posé sur le bureau, il garde votre casque à portée de main et libère de la place.', '{Noir,Blanc}', true, 7),
   ('passe-cables', 'Passe-câbles', 'Bureau', 500, 'PLA', 'Fini les câbles qui tombent derrière le bureau. Lot de 6.', '{Noir,Blanc}', false, 8),
   ('pieces-detachees', 'Pièce de rechange', 'Pratique', null, 'Selon usage', 'Électroménager, jouet, meuble : on recrée la pièce qui manque.', '{}', false, 9)
 on conflict (slug) do nothing;
