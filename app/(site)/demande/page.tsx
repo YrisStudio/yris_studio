@@ -42,17 +42,17 @@ export default async function DemandePage({
         : undefined;
 
   return (
-    <section className="grid-bg relative overflow-hidden pb-24 pt-20 sm:pt-28">
+    <section className="grid-bg relative overflow-hidden pb-24 pt-10 sm:pt-28">
       <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-80 max-w-3xl rounded-full bg-fg/[0.05] blur-[140px]" />
       <Container className="relative max-w-[680px]">
         <div className="text-center">
           <Eyebrow>Devis gratuit</Eyebrow>
-          <h1 className="mt-6 text-5xl font-medium tracking-tight sm:text-6xl">Parlons de votre pièce.</h1>
+          <h1 className="mt-5 text-4xl font-medium tracking-tight sm:mt-6 sm:text-6xl">Parlons de votre pièce.</h1>
           <p className="mx-auto mt-4 max-w-md text-[15px] text-muted">
             Sans engagement, réponse sous 48 heures.
           </p>
         </div>
-        <div className="mt-12 rounded-2xl border border-line-strong bg-panel p-6 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)] sm:p-8">
+        <div className="mt-8 rounded-2xl border border-line-strong bg-panel p-5 sm:mt-12 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)] sm:p-8">
           <RequestForm
             key={here}
             initialType={initialType}

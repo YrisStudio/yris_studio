@@ -40,7 +40,7 @@ export default function Header() {
           YRIS
         </Link>
 
-        <nav aria-label="Navigation principale" className="hidden items-center gap-8 text-sm text-fg/80 md:flex">
+        <nav aria-label="Navigation principale" className="hidden items-center gap-5 whitespace-nowrap text-sm text-fg/80 md:flex lg:gap-8">
           {nav.map((item) => (
             <Link
               key={item.href}
@@ -58,17 +58,19 @@ export default function Header() {
           {loggedIn !== null && (
             <Link
               href={account.href}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-fg/80 transition-colors hover:text-white"
+              aria-label={account.label}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm text-fg/80 transition-colors hover:text-white lg:px-3"
             >
               <UserRound size={16} aria-hidden />
-              {account.label}
+              {/* Écran moyen : l'icône seule, pour que tout tienne sur une ligne. */}
+              <span className="hidden lg:inline">{account.label}</span>
             </Link>
           )}
           {/* Aura daisyUI : une lueur verte tourne autour du bouton (couleur donnée par .nav-aura). */}
           <div className="aura nav-aura">
             <Link
               href="/demande"
-              className="block rounded-lg bg-panel-2 px-4 py-2 text-sm text-fg transition-colors hover:bg-[#222220]"
+              className="block whitespace-nowrap rounded-lg bg-panel-2 px-4 py-2 text-sm text-fg transition-colors hover:bg-[#222220]"
             >
               Demander un devis
             </Link>

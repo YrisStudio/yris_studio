@@ -1,22 +1,67 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { addToCart, MAX_QTY } from "@/lib/cart";
 import { swatch } from "@/lib/colors";
 import { formatPrice } from "@/lib/site";
 
+// Sur téléphone, une barre fixe en bas de l'écran reprend le bouton dès qu'on a défilé au-delà.
+function useScrolledPast() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Écoute du défilement plutôt qu'IntersectionObserver : un saut d'un coup sous le bouton
+    // (retour sur la page, ancre) ne déclencherait aucun changement d'intersection.
+    let raf = 0;
+    const check = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setPast(el.getBoundingClientRect().bottom < 0));
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+  return [ref, past] as const;
+}
+
+function StickyBar({ show, children }: { show: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      aria-hidden={!show}
+      inert={!show}
+      className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/90 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl transition-transform duration-300 lg:hidden ${show ? "translate-y-0" : "translate-y-full"}`}
+    >
+      <div className="mx-auto flex max-w-[560px] items-center gap-3">{children}</div>
+    </div>
+  );
+}
+
 // Choix de la couleur et de la quantité, puis ajout au panier.
-export default function BuyBox({ slug, priceCents, colors }: { slug: string; priceCents: number | null; colors: string[] }) {
+export default function BuyBox({ slug, name, priceCents, colors }: { slug: string; name: string; priceCents: number | null; colors: string[] }) {
   const options = colors.length ? colors : ["Au choix"];
   const [color, setColor] = useState(options[0]);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [anchor, past] = useScrolledPast();
+
+  function add() {
+    addToCart(slug, color, qty);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2500);
+  }
 
   if (priceCents === null) {
     return (
-      <div className="mt-8">
+      <div ref={anchor} className="mt-8">
         <p className="text-sm text-muted">Chaque pièce est différente : on vous fait un prix sous 48 h, gratuitement.</p>
         <Link
           href={`/demande?type=sur-mesure&article=${slug}`}
@@ -24,6 +69,12 @@ export default function BuyBox({ slug, priceCents, colors }: { slug: string; pri
         >
           Demander un devis
         </Link>
+        <StickyBar show={past}>
+          <p className="min-w-0 flex-1 truncate text-sm font-medium">{name}</p>
+          <Link href={`/demande?type=sur-mesure&article=${slug}`} className="shrink-0 rounded-lg bg-fg px-4 py-2.5 text-sm font-medium text-bg">
+            Demander un devis
+          </Link>
+        </StickyBar>
       </div>
     );
   }
@@ -50,7 +101,7 @@ export default function BuyBox({ slug, priceCents, colors }: { slug: string; pri
         {!colors.length && <p className="mt-2 text-xs text-muted">Précisez la couleur souhaitée dans le panier.</p>}
       </fieldset>
 
-      <div className="flex items-stretch gap-3">
+      <div ref={anchor} className="flex items-stretch gap-3">
         <div className="flex items-center rounded-lg border border-line-strong" role="group" aria-label="Quantité">
           <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Moins" className="p-3 text-muted hover:text-fg">
             <Minus size={15} />
@@ -64,11 +115,7 @@ export default function BuyBox({ slug, priceCents, colors }: { slug: string; pri
         </div>
         <button
           type="button"
-          onClick={() => {
-            addToCart(slug, color, qty);
-            setAdded(true);
-            setTimeout(() => setAdded(false), 2500);
-          }}
+          onClick={add}
           className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-medium text-white transition hover:brightness-110"
         >
           {added ? <Check size={16} aria-hidden /> : <ShoppingBag size={16} aria-hidden />}
@@ -83,6 +130,23 @@ export default function BuyBox({ slug, priceCents, colors }: { slug: string; pri
           ou continuez vos achats.
         </p>
       )}
+      <StickyBar show={past}>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{name}</p>
+          <p className="truncate text-xs text-muted">
+            {color} · {qty > 1 ? `${qty} × ` : ""}{formatPrice(priceCents)}
+          </p>
+        </div>
+        {added ? (
+          <Link href="/panier" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-fg px-4 py-2.5 text-sm font-medium text-bg">
+            <Check size={16} aria-hidden /> Voir le panier
+          </Link>
+        ) : (
+          <button type="button" onClick={add} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white">
+            <ShoppingBag size={16} aria-hidden /> Ajouter · {formatPrice(priceCents * qty)}
+          </button>
+        )}
+      </StickyBar>
     </div>
   );
 }

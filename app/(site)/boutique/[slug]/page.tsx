@@ -93,7 +93,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <p className={`mt-4 font-mono text-2xl ${product.priceCents === null ? "text-muted" : ""}`}>{formatPrice(product.priceCents)}</p>
             {product.text && <p className="mt-4 text-[15px] leading-relaxed text-fg/80">{product.text}</p>}
 
-            <BuyBox slug={product.slug} priceCents={product.priceCents} colors={product.colors} />
+            <BuyBox slug={product.slug} name={product.name} priceCents={product.priceCents} colors={product.colors} />
 
             <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
               {facts.map((f) => (
