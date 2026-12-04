@@ -41,6 +41,9 @@ export type RequestType = (typeof requestTypes)[number]["id"];
 
 // Les fonctions Vercel refusent les requêtes de plus de 4,5 Mo.
 export const MAX_FILES_BYTES = 4 * 1024 * 1024;
+// Envoi direct au stockage (sans passer par Vercel) : 50 Mo par fichier, 10 fichiers.
+export const MAX_FILE_BYTES = 50 * 1024 * 1024;
+export const MAX_FILES_COUNT = 10;
 
 export type Category = "Auto" | "Maison" | "Bureau" | "Pratique";
 

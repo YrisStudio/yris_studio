@@ -7,6 +7,7 @@ import { checkout, checkPromo, type CheckoutState } from "./actions";
 import { CategoryGlyph } from "@/components/Art";
 import { clearCart, MAX_QTY, setQty, useCart } from "@/lib/cart";
 import { swatch } from "@/lib/colors";
+import { persoBySlug, persoDetail } from "@/lib/perso";
 import { formatPrice, type Category } from "@/lib/site";
 
 type CatalogItem = { slug: string; name: string; priceCents: number; photo: string | null; colors: string[]; category: Category };
@@ -107,14 +108,14 @@ export default function CartView({
           Paiement annulé : rien n&apos;a été débité. Votre panier est toujours là, vous pouvez réessayer quand vous voulez.
         </p>
       )}
-      <input type="hidden" name="items" value={JSON.stringify(lines.map((l) => ({ slug: l.slug, color: l.color, qty: l.qty })))} />
+      <input type="hidden" name="items" value={JSON.stringify(lines.map((l) => ({ slug: l.slug, color: l.color, qty: l.qty, perso: l.perso })))} />
       <input type="text" name="site_web" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
 
       <div>
         <ul className="divide-y divide-line border-y border-line">
           {lines.map((l) => (
-            <li key={`${l.slug}-${l.color}`} className="flex gap-4 py-5">
-              <Link href={`/boutique/${l.slug}`} className="block size-24 shrink-0 overflow-hidden rounded-xl border border-line bg-panel">
+            <li key={`${l.slug}-${l.color}-${l.perso ?? ""}`} className="flex gap-4 py-5">
+              <Link href={persoBySlug(l.slug) ? "/personnalisation" : `/boutique/${l.slug}`} className="block size-24 shrink-0 overflow-hidden rounded-xl border border-line bg-panel">
                 {l.product.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element -- photo Supabase Storage
                   <img src={l.product.photo} alt="" className="size-full object-cover" />
@@ -125,32 +126,32 @@ export default function CartView({
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <Link href={`/boutique/${l.slug}`} className="font-medium hover:underline hover:underline-offset-4">
+                    <Link href={persoBySlug(l.slug) ? "/personnalisation" : `/boutique/${l.slug}`} className="font-medium hover:underline hover:underline-offset-4">
                       {l.product.name}
                     </Link>
                     <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted">
                       {l.product.colors.length > 0 && <span className="size-3 rounded-full border border-black/10" style={{ background: swatch(l.color) }} aria-hidden />}
-                      {l.color}
+                      {l.perso ? persoDetail(l.slug, l.perso, l.color) : l.color}
                     </p>
                   </div>
                   <p className="font-mono text-sm">{formatPrice(l.qty * l.product.priceCents)}</p>
                 </div>
                 <div className="mt-auto flex items-center justify-between pt-3">
                   <div className="flex items-center rounded-lg border border-line-strong" role="group" aria-label={`Quantité de ${l.product.name}`}>
-                    <button type="button" onClick={() => setQty(l.slug, l.color, l.qty - 1)} aria-label="Moins" className="p-2 text-muted hover:text-fg">
+                    <button type="button" onClick={() => setQty(l.slug, l.color, l.qty - 1, l.perso)} aria-label="Moins" className="p-2 text-muted hover:text-fg">
                       <Minus size={14} />
                     </button>
                     <span className="w-7 text-center font-mono text-sm">{l.qty}</span>
                     <button
                       type="button"
-                      onClick={() => setQty(l.slug, l.color, Math.min(MAX_QTY, l.qty + 1))}
+                      onClick={() => setQty(l.slug, l.color, Math.min(MAX_QTY, l.qty + 1), l.perso)}
                       aria-label="Plus"
                       className="p-2 text-muted hover:text-fg"
                     >
                       <Plus size={14} />
                     </button>
                   </div>
-                  <button type="button" onClick={() => setQty(l.slug, l.color, 0)} className="inline-flex items-center gap-1 text-sm text-muted hover:text-red-600">
+                  <button type="button" onClick={() => setQty(l.slug, l.color, 0, l.perso)} className="inline-flex items-center gap-1 text-sm text-muted hover:text-red-600">
                     <Trash2 size={14} aria-hidden /> Retirer
                   </button>
                 </div>

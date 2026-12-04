@@ -1,35 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useState } from "react";
-import { Ruler } from "lucide-react";
-import { PrimaryLink } from "@/components/ui";
-import type { Model } from "./NamePreview";
+import { Check, Ruler, ShoppingBag } from "lucide-react";
+import { addToCart } from "@/lib/cart";
+import { PERSO_MAX as MAX, PERSO_STRIP, persoColor, persoColors as colors, persoModels as models, type PersoModel as Model } from "@/lib/perso";
+import { formatPrice } from "@/lib/site";
 
 // three.js reste hors du premier chargement de la page.
 const NamePreview = dynamic(() => import("./NamePreview"), { ssr: false });
-
-const MAX = 14;
-// Caractères présents dans la police 3D (lettres accentuées comprises).
-const allowed = /[^ !&'\-.0-9?A-Za-zÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸàâäçéèêëîïôöùûüÿæœÆŒñÑ]/g;
-
-const models: { id: Model; name: string; text: string }[] = [
-  { id: "porte-cles", name: "Porte-clés", text: "Plaquette avec trou pour l'anneau, lettres en relief." },
-  { id: "plaque", name: "Plaque de bureau", text: "Lettres debout sur un socle, pour un bureau ou une étagère." },
-];
-
-const colors = [
-  { name: "Noir", hex: "#1c1c1c" },
-  { name: "Blanc", hex: "#f2f2ee" },
-  { name: "Gris", hex: "#8a8a86" },
-  { name: "Rouge", hex: "#d62828" },
-  { name: "Orange", hex: "#f77f00" },
-  { name: "Jaune", hex: "#f4c430" },
-  { name: "Vert", hex: "#22a04b" },
-  { name: "Bleu", hex: "#2563eb" },
-  { name: "Violet", hex: "#7c3aed" },
-  { name: "Rose", hex: "#ec4899" },
-];
 
 function Swatches({ legend, value, onChange }: { legend: string; value: string; onChange: (name: string) => void }) {
   return (
@@ -66,12 +46,18 @@ export default function Customizer() {
   const [base, setBase] = useState("Noir");
   const [letters, setLetters] = useState("Blanc");
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [added, setAdded] = useState(false);
 
   const hex = (name: string) => colors.find((c) => c.name === name)?.hex ?? "#8a8a86";
   const name = text.trim();
-  const modelName = models.find((m) => m.id === model)!.name.toLowerCase();
-  const summary = `Personnalisation : ${modelName} au prénom « ${name} », ${model === "plaque" ? "socle" : "fond"} ${base.toLowerCase()}, lettres ${letters.toLowerCase()}${size ? `, environ ${size.w} × ${size.h} mm` : ""}.`;
-  const href = `/demande?type=sur-mesure&perso=${encodeURIComponent(summary)}`;
+  const current = models.find((m) => m.id === model)!;
+  const summary = `Personnalisation : ${current.short.toLowerCase()} au prénom « ${name} », ${model === "plaque" ? "socle" : "fond"} ${base.toLowerCase()}, lettres ${letters.toLowerCase()}${size ? `, environ ${size.w} × ${size.h} mm` : ""}. Ce que je voudrais en plus : `;
+  const quoteHref = `/demande?type=sur-mesure&perso=${encodeURIComponent(summary)}`;
+
+  function add() {
+    addToCart(current.slug, persoColor(base, letters), 1, name);
+    setAdded(true);
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr] lg:gap-8">
@@ -83,7 +69,10 @@ export default function Customizer() {
         <input
           id="perso-name"
           value={text}
-          onChange={(e) => setText(e.target.value.replace(allowed, "").slice(0, MAX))}
+          onChange={(e) => {
+            setText(e.target.value.replace(PERSO_STRIP, "").slice(0, MAX));
+            setAdded(false);
+          }}
           placeholder="Ex. Léa"
           autoComplete="given-name"
           maxLength={MAX}
@@ -98,9 +87,15 @@ export default function Customizer() {
           <div className="grid gap-2 sm:grid-cols-2">
             {models.map((m) => (
               <label key={m.id} className="cursor-pointer">
-                <input type="radio" name="model" value={m.id} checked={model === m.id} onChange={() => setModel(m.id)} className="peer sr-only" />
+                <input type="radio" name="model" value={m.id} checked={model === m.id} onChange={() => {
+                    setModel(m.id);
+                    setAdded(false);
+                  }} className="peer sr-only" />
                 <span className="block h-full rounded-xl border border-line bg-panel-2 p-4 transition peer-checked:border-accent peer-focus-visible:border-accent-2 hover:border-fg/30">
-                  <span className="block font-medium">{m.name}</span>
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="font-medium">{m.short}</span>
+                    <span className="font-mono text-sm text-accent-2">{formatPrice(m.priceCents)}</span>
+                  </span>
                   <span className="mt-1 block text-[13px] text-muted">{m.text}</span>
                 </span>
               </label>
@@ -109,19 +104,50 @@ export default function Customizer() {
         </fieldset>
 
         <div className="mt-8 space-y-6">
-          <Swatches legend={model === "plaque" ? "Socle" : "Fond"} value={base} onChange={setBase} />
-          <Swatches legend="Lettres" value={letters} onChange={setLetters} />
+          <Swatches legend={model === "plaque" ? "Socle" : "Fond"} value={base} onChange={(c) => { setBase(c); setAdded(false); }} />
+          <Swatches legend="Lettres" value={letters} onChange={(c) => { setLetters(c); setAdded(false); }} />
         </div>
 
-        <div className="mt-9 flex flex-wrap items-center gap-4">
-          {name ? (
-            <PrimaryLink href={href}>Envoyer ma demande</PrimaryLink>
+        <div className="mt-9 space-y-4">
+          {added ? (
+            <div role="status" className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 text-[15px] font-medium text-accent-2">
+                <Check size={18} aria-hidden /> Ajouté au panier
+              </span>
+              <Link
+                href="/panier"
+                className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-accent-2 to-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:brightness-110"
+              >
+                Voir le panier
+              </Link>
+              <button type="button" onClick={() => setText("")} className="text-sm text-muted hover:text-fg">
+                Un autre prénom
+              </button>
+            </div>
           ) : (
-            <span className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-fg/10 px-5 py-2.5 text-sm font-medium text-muted" aria-disabled>
-              Écrivez un prénom pour envoyer
-            </span>
+            <button
+              type="button"
+              onClick={add}
+              disabled={!name}
+              className="shine inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-accent-2 to-accent px-5 py-3 text-[15px] font-medium text-on-accent shadow-[0_8px_30px_-8px_rgb(74_222_128/0.7),inset_0_1px_0_rgb(255_255_255/0.25)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:from-fg/10 disabled:to-fg/10 disabled:text-muted disabled:shadow-none sm:w-auto"
+            >
+              <ShoppingBag size={17} aria-hidden />
+              {name ? `Ajouter au panier · ${formatPrice(current.priceCents)}` : "Écrivez un prénom pour commencer"}
+            </button>
           )}
-          <p className="text-sm text-muted">Devis gratuit, réponse sous 48 h.</p>
+          <p className="text-sm text-muted">
+            Imprimé à la commande, expédié sous quelques jours. Une autre forme, un logo, plusieurs prénoms ?{" "}
+            {name ? (
+              <Link href={quoteHref} className="text-accent-2 underline-offset-4 hover:underline">
+                Demandez un devis gratuit
+              </Link>
+            ) : (
+              <Link href="/demande?type=sur-mesure" className="text-accent-2 underline-offset-4 hover:underline">
+                Demandez un devis gratuit
+              </Link>
+            )}
+            .
+          </p>
         </div>
       </div>
 

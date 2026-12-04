@@ -1,10 +1,11 @@
 "use server";
 
 import { emailEnabled, escapeHtml, notifyOwner, sendRequestConfirmation } from "@/lib/email";
-import { storageNames, storeOrderFiles } from "@/lib/order-files";
+import { ORDER_FILES_BUCKET, storageNames, storeOrderFiles } from "@/lib/order-files";
 import { getProducts } from "@/lib/products";
-import { MAX_FILES_BYTES, formatPrice, orderRef, requestTypes, type RequestType } from "@/lib/site";
+import { MAX_FILE_BYTES, MAX_FILES_BYTES, MAX_FILES_COUNT, formatPrice, orderRef, requestTypes, type RequestType } from "@/lib/site";
 import { authEnabled, createClient, getUser } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export type RequestState = {
   status: "idle" | "success" | "error";
@@ -16,6 +17,41 @@ export type RequestState = {
 
 const ALLOWED_EXT = /\.(stl|3mf|obj|step|stp|jpe?g|png|heic|webp|pdf)$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const directUpload = () => authEnabled && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+
+export type UploadPlan = { id: string; uploads: { name: string; url: string }[] } | { error: string } | null;
+
+// Gros fichiers : le navigateur les envoie directement au stockage, sans passer par le serveur
+// (limité à 4,5 Mo par requête). On fournit un lien signé par fichier, valable 2 heures, rangé
+// sous l'identifiant de la future demande. null : pas de stockage (en local), envoi classique.
+export async function prepareUpload(files: { name: string; size: number }[]): Promise<UploadPlan> {
+  if (!directUpload()) return null;
+  const list = Array.isArray(files) ? files.slice(0, MAX_FILES_COUNT + 1) : [];
+  if (!list.length) return { error: "Aucun fichier." };
+  if (list.length > MAX_FILES_COUNT) return { error: `${MAX_FILES_COUNT} fichiers au maximum.` };
+  if (list.some((f) => typeof f?.name !== "string" || !ALLOWED_EXT.test(f.name)))
+    return { error: "Formats acceptés : STL, 3MF, OBJ, STEP, photos (JPG, PNG, HEIC, WebP) et PDF." };
+  if (list.some((f) => !(f.size > 0) || f.size > MAX_FILE_BYTES)) return { error: "Chaque fichier doit faire moins de 50 Mo." };
+
+  const id = crypto.randomUUID();
+  const names = storageNames(list);
+  const storage = createServiceClient().storage.from(ORDER_FILES_BUCKET);
+  const signed = await Promise.all(names.map((n) => storage.createSignedUploadUrl(`${id}/${n}`)));
+  if (signed.some((s) => s.error || !s.data)) {
+    console.error("Demande : liens d'envoi impossibles", signed.find((s) => s.error)?.error?.message);
+    return { error: "L'envoi des fichiers n'a pas pu démarrer. Réessayez dans un instant." };
+  }
+  return { id, uploads: names.map((name, i) => ({ name, url: signed[i].data!.signedUrl })) };
+}
+
+// Fichiers réellement déposés pour cette demande (on ne croit pas la liste envoyée par le navigateur).
+async function uploadedFiles(id: string) {
+  if (!UUID_RE.test(id) || !directUpload()) return [];
+  const { data } = await createServiceClient().storage.from(ORDER_FILES_BUCKET).list(id, { limit: MAX_FILES_COUNT });
+  return (data ?? []).filter((f) => f.id && ALLOWED_EXT.test(f.name)).map((f) => f.name);
+}
 
 
 export async function sendRequest(_prev: RequestState, formData: FormData): Promise<RequestState> {
@@ -31,6 +67,9 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
   const details = get("details");
   const product = (await getProducts()).find((p) => p.slug === get("article") && p.priceCents !== null);
   const files = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  // Fichiers déjà envoyés directement au stockage (voir prepareUpload).
+  const uploadId = get("upload_id");
+  const uploaded = uploadId ? await uploadedFiles(uploadId) : [];
   const delivery = get("delivery") === "retrait" ? "retrait" : "livraison";
   const address = delivery === "livraison" ? get("address").slice(0, 200) : "";
   const postalCode = delivery === "livraison" ? get("postal_code").slice(0, 12) : "";
@@ -57,8 +96,8 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
   }
   const estimatedCents = type === "commande" && product?.priceCents ? product.priceCents * quantity : null;
 
-  const orderId = crypto.randomUUID();
-  const fileNames = storageNames(files);
+  const orderId = uploaded.length ? uploadId : crypto.randomUUID();
+  const fileNames = uploaded.length ? uploaded : storageNames(files);
   const typeLabel = requestTypes.find((t) => t.id === type)!.title;
   const where = delivery === "retrait" ? "Retrait en main propre" : `Livraison : ${address}, ${postalCode} ${city}`;
 
@@ -107,7 +146,14 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
       ...(article ? ([["Article", article]] as [string, string][]) : []),
       ["Quantité", String(quantity)],
       ...(estimatedCents ? ([["Total estimé", formatPrice(estimatedCents)]] as [string, string][]) : []),
-      ["Fichiers", files.length ? files.map((f) => f.name).join(", ") : "aucun"],
+      [
+        "Fichiers",
+        uploaded.length
+          ? `${uploaded.join(", ")} (à télécharger dans le gestionnaire)`
+          : files.length
+            ? files.map((f) => f.name).join(", ")
+            : "aucun",
+      ],
     ],
   });
 

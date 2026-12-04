@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { cleanPerso, parsePersoColor, persoBySlug, persoDetail } from "@/lib/perso";
 import { getProducts } from "@/lib/products";
 import { sendShopOrderEmails, type ShopOrder } from "@/lib/shop-order";
 import { findPromo, recordPromoUse } from "@/lib/promo";
@@ -31,13 +32,26 @@ export async function checkout(_prev: CheckoutState, formData: FormData): Promis
     raw = [];
   }
   const catalog = await getProducts();
+  type Item = { product: { slug: string; name: string; priceCents: number; material: string }; qty: number; color: string; perso?: string };
   const items = (Array.isArray(raw) ? raw : [])
     .slice(0, 30)
-    .map((i) => {
-      const p = catalog.find((c) => c.slug === i?.slug && c.priceCents !== null);
+    .map((i): Item | null => {
       const qty = Math.min(Math.max(parseInt(i?.qty) || 0, 0), 20);
       const color = String(i?.color ?? "").slice(0, 40);
-      return p && qty ? { product: p, qty, color: p.colors.length && !p.colors.includes(color) ? p.colors[0] : color } : null;
+      // Modèle personnalisé au prénom : prix fixe de lib/perso.ts, prénom et couleurs revérifiés.
+      const m = persoBySlug(String(i?.slug ?? ""));
+      if (m) {
+        const perso = cleanPerso(i?.perso);
+        if (!qty || !perso || !parsePersoColor(color)) return null;
+        return { product: { slug: m.slug, name: m.name, priceCents: m.priceCents, material: "" }, qty, color, perso };
+      }
+      const p = catalog.find((c) => c.slug === i?.slug && c.priceCents !== null);
+      if (!p || !qty) return null;
+      return {
+        product: { slug: p.slug, name: p.name, priceCents: p.priceCents!, material: p.material },
+        qty,
+        color: p.colors.length && !p.colors.includes(color) ? p.colors[0] : color,
+      };
     })
     .filter((i) => i !== null);
 
@@ -59,7 +73,8 @@ export async function checkout(_prev: CheckoutState, formData: FormData): Promis
   if (get("cgv") !== "on") errors.cgv = "Merci d'accepter les conditions générales de vente.";
   if (Object.keys(errors).length) return { status: "error", errors };
 
-  const label = (i: (typeof items)[number]) => `${i.product.name}${i.color ? ` (${i.color})` : ""}`;
+  const label = (i: Item) =>
+    i.perso ? `${i.product.name} ${persoDetail(i.product.slug, i.perso, i.color)}` : `${i.product.name}${i.color ? ` (${i.color})` : ""}`;
   const lines = items.map((i) => ({ label: label(i), qty: i.qty, unit_cents: i.product.priceCents! }));
   const shipping = delivery === "livraison" ? SHOP_SHIPPING_CENTS : 0;
   if (shipping) lines.push({ label: "Livraison", qty: 1, unit_cents: shipping });
@@ -90,7 +105,14 @@ export async function checkout(_prev: CheckoutState, formData: FormData): Promis
     lines,
   };
   const extra = {
-    items: items.map((i) => ({ slug: i.product.slug, name: i.product.name, color: i.color, qty: i.qty, unit_cents: i.product.priceCents! })),
+    items: items.map((i) => ({
+      slug: i.product.slug,
+      name: i.perso ? `${i.product.name} « ${i.perso} »` : i.product.name,
+      color: i.color,
+      qty: i.qty,
+      unit_cents: i.product.priceCents,
+      ...(i.perso ? { perso: i.perso } : {}),
+    })),
     promo_code: promo?.code ?? null,
     discount_cents: discount || null,
   };
@@ -137,7 +159,7 @@ export async function checkout(_prev: CheckoutState, formData: FormData): Promis
     product_slug: items[0].product.slug,
     product_name: items.length === 1 ? items[0].product.name : `Panier : ${count} articles`,
     quantity: count,
-    material: [...new Set(items.map((i) => i.product.material))].join(", "),
+    material: [...new Set(items.map((i) => i.product.material).filter(Boolean))].join(", "),
     files: [],
     ...extra,
     ...(session ? { payment: "en attente", stripe_session: session.id } : {}),

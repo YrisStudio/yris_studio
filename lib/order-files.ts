@@ -5,7 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 export const ORDER_FILES_BUCKET = "demandes";
 
 // Nom de fichier sûr pour le stockage, en gardant l'extension ; les doublons reçoivent un suffixe.
-export function storageNames(files: File[]) {
+export function storageNames(files: { name: string }[]) {
   const seen = new Set<string>();
   return files.map((f) => {
     const dot = f.name.lastIndexOf(".");

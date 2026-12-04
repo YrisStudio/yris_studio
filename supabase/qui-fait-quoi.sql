@@ -7,9 +7,10 @@ alter table public.orders
 
 -- Fichiers joints aux demandes (STL, 3MF, photos…) : gardés pour l'aperçu 3D du gestionnaire.
 -- Privé : seul le serveur (clé secrète) y dépose, seule l'équipe les lit.
+-- 50 Mo par fichier : le navigateur envoie directement au stockage, par un lien signé fourni par le serveur.
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('demandes', 'demandes', false, 5242880)
-on conflict (id) do update set public = false, file_size_limit = 5242880;
+values ('demandes', 'demandes', false, 52428800)
+on conflict (id) do update set public = false, file_size_limit = 52428800;
 
 drop policy if exists "demandes: équipe lit" on storage.objects;
 create policy "demandes: équipe lit" on storage.objects

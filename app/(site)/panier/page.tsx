@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import CartView from "./CartView";
 import { Container } from "@/components/ui";
+import { persoModels } from "@/lib/perso";
 import { getProducts } from "@/lib/products";
 import { SHOP_SHIPPING_CENTS } from "@/lib/site";
 import { stripeEnabled } from "@/lib/stripe";
@@ -14,7 +15,9 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
   // Le navigateur ne reçoit que ce qu'il faut pour afficher le panier.
   const catalog = products
     .filter((p) => p.priceCents !== null)
-    .map((p) => ({ slug: p.slug, name: p.name, priceCents: p.priceCents!, photo: p.photos[0] ?? null, colors: p.colors, category: p.category }));
+    .map((p) => ({ slug: p.slug, name: p.name, priceCents: p.priceCents!, photo: (p.photos[0] ?? null) as string | null, colors: p.colors, category: p.category }))
+    // Modèles personnalisés au prénom : prix fixe, hors base.
+    .concat(persoModels.map((m) => ({ slug: m.slug, name: m.name, priceCents: m.priceCents, photo: null, colors: [] as string[], category: "Bureau" as const })));
 
   return (
     <div className="theme-light min-h-[70vh]">

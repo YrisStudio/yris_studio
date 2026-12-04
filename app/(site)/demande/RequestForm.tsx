@@ -2,9 +2,9 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Lightbulb, LoaderCircle, Minus, Paperclip, Plus, Ruler, ShoppingBag, X } from "lucide-react";
-import { sendRequest, type RequestState } from "./actions";
+import { prepareUpload, sendRequest, type RequestState } from "./actions";
 import Link from "next/link";
-import { MAX_FILES_BYTES, formatPrice, requestTypes, type RequestType } from "@/lib/site";
+import { MAX_FILE_BYTES, MAX_FILES_BYTES, MAX_FILES_COUNT, formatPrice, requestTypes, type RequestType } from "@/lib/site";
 
 // Seuls les articles à prix fixe se commandent directement (fournis par la page).
 type Orderable = { slug: string; name: string; priceCents: number | null };
@@ -84,6 +84,22 @@ function Quantity() {
   );
 }
 
+// Envoie un fichier au stockage par son lien signé, avec la progression (fetch ne la donne pas).
+function putFile(url: string, file: File, onProgress: (sent: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("x-upsert", "false");
+    xhr.upload.onprogress = (ev) => onProgress(ev.loaded);
+    xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new Error(`HTTP ${xhr.status}`)));
+    xhr.onerror = () => reject(new Error("réseau"));
+    const body = new FormData();
+    body.append("cacheControl", "3600");
+    body.append("", file);
+    xhr.send(body);
+  });
+}
+
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1024 / 1024).toFixed(1)} Mo`);
 
 export default function RequestForm({
@@ -115,8 +131,19 @@ export default function RequestForm({
 
   const e = state.errors ?? {};
   const total = files.reduce((n, f) => n + f.size, 0);
-  const tooBig = total > MAX_FILES_BYTES;
-  const filesMsg = tooBig ? "Les fichiers dépassent 4 Mo au total. Retirez-en un, ou envoyez-les par email après votre demande." : e.files;
+  // Jusqu'à 4 Mo, les fichiers partent avec le formulaire (et en pièce jointe de l'email) ;
+  // au-delà, directement au stockage, 50 Mo par fichier.
+  const big = files.find((f) => f.size > MAX_FILE_BYTES);
+  const localMsg = big
+    ? `« ${big.name} » dépasse 50 Mo. Retirez-le, ou envoyez-le par email après votre demande.`
+    : files.length > MAX_FILES_COUNT
+      ? `${MAX_FILES_COUNT} fichiers au maximum.`
+      : undefined;
+  const [upload, setUpload] = useState<{ key: string; id: string } | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [uploadErr, setUploadErr] = useState<string>();
+  const filesMsg = localMsg ?? uploadErr ?? e.files;
+  const busy = pending || progress !== null;
 
   // Après une erreur, on amène directement au premier champ à corriger.
   useEffect(() => {
@@ -144,13 +171,50 @@ export default function RequestForm({
   }
 
   // On soumet nous-mêmes : React ne vide pas le formulaire en cas d'erreur, et on joint les fichiers choisis.
-  function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
-    if (tooBig) return;
+    if (localMsg || busy) return;
     const fd = new FormData(ev.currentTarget);
     fd.delete("files");
-    if (type !== "commande") for (const f of files) fd.append("files", f);
+    if (type !== "commande" && files.length) {
+      if (total <= MAX_FILES_BYTES) for (const f of files) fd.append("files", f);
+      else {
+        const id = await sendBig();
+        if (!id) return;
+        fd.set("upload_id", id);
+      }
+    }
     startTransition(() => action(fd));
+  }
+
+  // Envoi direct des gros fichiers, une seule fois tant que la liste ne change pas.
+  async function sendBig() {
+    const key = files.map((f) => `${f.name}:${f.size}`).join("|");
+    if (upload?.key === key) return upload.id;
+    setUploadErr(undefined);
+    setProgress(0);
+    try {
+      const plan = await prepareUpload(files.map((f) => ({ name: f.name, size: f.size })));
+      if (!plan) throw new Error("Les fichiers dépassent 4 Mo au total. Envoyez-les plutôt par email après votre demande.");
+      if ("error" in plan) throw new Error(plan.error);
+      const sent = files.map(() => 0);
+      await Promise.all(
+        plan.uploads.map((u, i) =>
+          putFile(u.url, files[i], (n) => {
+            sent[i] = n;
+            setProgress(sent.reduce((a, b) => a + b, 0) / total);
+          }),
+        ),
+      );
+      setUpload({ key, id: plan.id });
+      return plan.id;
+    } catch (err) {
+      const msg = err instanceof Error && !/^HTTP|réseau/.test(err.message) ? err.message : null;
+      setUploadErr(msg ?? "L'envoi des fichiers a échoué. Vérifiez votre connexion et réessayez.");
+      return null;
+    } finally {
+      setProgress(null);
+    }
   }
 
   function addFiles(list: FileList | null) {
@@ -279,7 +343,7 @@ export default function RequestForm({
                   <span className="text-[15px]">
                     <span className="font-medium text-accent-2">Choisir</span> ou glisser ici
                   </span>
-                  <span className="text-xs text-muted">Photo, STL, 3MF, OBJ, STEP ou PDF · 4 Mo au total</span>
+                  <span className="text-xs text-muted">Photo, STL, 3MF, OBJ, STEP ou PDF · jusqu&apos;à 50 Mo par fichier</span>
                 </label>
                 <input
                   id="files"
@@ -310,6 +374,14 @@ export default function RequestForm({
                       </li>
                     ))}
                   </ul>
+                )}
+                {progress !== null && (
+                  <div className="mt-2.5" role="status">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-fg/10">
+                      <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
+                    </div>
+                    <p className="mt-1.5 font-mono text-xs text-muted">Envoi des fichiers… {Math.round(progress * 100)} %</p>
+                  </div>
                 )}
                 <FieldError id="files-err" msg={filesMsg} />
               </div>
@@ -423,11 +495,11 @@ export default function RequestForm({
             )}
             <button
               type="submit"
-              disabled={pending}
+              disabled={busy}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-accent-2 to-accent px-6 py-3.5 text-[15px] font-medium text-on-accent shadow-[0_8px_30px_-8px_rgb(74_222_128/0.7),inset_0_1px_0_rgb(255_255_255/0.25)] transition hover:brightness-110 disabled:opacity-60"
             >
-              {pending && <LoaderCircle size={18} className="animate-spin" aria-hidden />}
-              {pending ? "Envoi…" : isQuote ? "Demander mon devis gratuit" : "Envoyer la commande"}
+              {busy && <LoaderCircle size={18} className="animate-spin" aria-hidden />}
+              {progress !== null ? "Envoi des fichiers…" : pending ? "Envoi…" : isQuote ? "Demander mon devis gratuit" : "Envoyer la commande"}
             </button>
             <p className="text-center text-sm text-muted">
               {isQuote ? "Gratuit et sans engagement · réponse sous 48 h" : "On vous confirme la commande sous 48 h"}

@@ -65,7 +65,7 @@ export default async function DemandePage({
           />
         </div>
         <p className="mt-6 text-center text-sm text-muted">
-          Un fichier trop lourd ? Écrivez-nous à{" "}
+          Un fichier de plus de 50 Mo ? Écrivez-nous à{" "}
           <a href={`mailto:${site.email}`} className="text-accent-2 hover:text-white">
             {site.email}
           </a>
