@@ -14,14 +14,14 @@ export const metadata: Metadata = {
 export default async function DemandePage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; article?: string }>;
+  searchParams: Promise<{ type?: string; article?: string; perso?: string }>;
 }) {
-  const { type, article } = await searchParams;
+  const { type, article, perso } = await searchParams;
   const initialType = (requestTypes.find((t) => t.id === type)?.id ?? "sur-mesure") as RequestType;
   const products = await getProducts();
   const product = products.find((p) => p.slug === article);
 
-  const here = `/demande?type=${initialType}${product ? `&article=${product.slug}` : ""}`;
+  const here = `/demande?type=${initialType}${product ? `&article=${product.slug}` : ""}${perso ? "&perso" : ""}`;
   const loginHref = `/connexion?raison=commande&next=${encodeURIComponent(`/demande?type=commande${product ? `&article=${product.slug}` : ""}`)}`;
 
   // Pas besoin de compte pour visiter ou demander un devis, seulement pour commander.
@@ -33,7 +33,13 @@ export default async function DemandePage({
     ? { name: String(user.user_metadata?.full_name ?? ""), email: user.email ?? "" }
     : null;
   // Article « sur devis » : on pré-remplit la description.
-  const initialDetails = product && product.priceCents === null && initialType !== "commande" ? `${product.name} : ` : undefined;
+  // Venue de la page Personnalisation : le récapitulatif du modèle choisi.
+  const initialDetails =
+    perso && initialType !== "commande"
+      ? perso.slice(0, 400)
+      : product && product.priceCents === null && initialType !== "commande"
+        ? `${product.name} : `
+        : undefined;
 
   return (
     <section className="grid-bg relative overflow-hidden pb-24 pt-20 sm:pt-28">
