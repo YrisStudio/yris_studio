@@ -7,7 +7,7 @@ import Gallery from "./Gallery";
 import { ProductCard } from "@/components/sections";
 import { Container, Mono } from "@/components/ui";
 import { getProduct, getProducts } from "@/lib/products";
-import { categoryLabel, formatPrice, site } from "@/lib/site";
+import { categoryLabel, formatPrice, shopHref, site, subcategoryLabel } from "@/lib/site";
 
 // Fiches préparées à l'avance pour chaque article, rafraîchies toutes les 5 minutes et dès
 // qu'un article change dans le gestionnaire. Un nouvel article est préparé à sa première visite.
@@ -77,9 +77,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             Boutique
           </Link>
           <span aria-hidden>/</span>
-          <Link href={`/boutique?categorie=${product.category.toLowerCase()}`} className="hover:text-fg">
+          <Link href={shopHref(product.category)} className="hover:text-fg">
             {categoryLabel(product.category)}
           </Link>
+          {subcategoryLabel(product.category, product.subcategory) && (
+            <>
+              <span aria-hidden>/</span>
+              <Link href={shopHref(product.category, product.subcategory)} className="hover:text-fg">
+                {subcategoryLabel(product.category, product.subcategory)}
+              </Link>
+            </>
+          )}
         </nav>
 
         <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">

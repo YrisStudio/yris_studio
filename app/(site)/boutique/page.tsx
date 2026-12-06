@@ -8,7 +8,7 @@ import { ShopBrowser, ShopBrowserFromUrl } from "./ShopBrowser";
 
 export const metadata: Metadata = {
   title: "Boutique",
-  description: "Pièces auto, objets pour la maison et le bureau, imprimés en 3D à la commande.",
+  description: "Accessoires, décorations d'événements, objets de bureau, maison et auto, imprimés en 3D à la commande.",
 };
 
 // Page préparée à l'avance, rafraîchie toutes les 5 minutes et dès qu'un article change
@@ -21,12 +21,13 @@ export default async function BoutiquePage() {
 
   return (
     <>
-      <section className="grid-bg relative overflow-hidden pb-14 pt-16 text-center sm:pt-24">
-        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-80 max-w-3xl rounded-full bg-fg/[0.05] blur-[140px]" />
+      {/* Bandeau court : on arrive directement sur les rayons et les articles. */}
+      <section className="grid-bg relative overflow-hidden pb-8 pt-10 sm:pt-14">
+        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-60 max-w-3xl rounded-full bg-fg/[0.05] blur-[140px]" />
         <Container className="relative animate-rise">
           <Eyebrow>Boutique</Eyebrow>
-          <h1 className="mt-6 text-5xl font-medium tracking-tight sm:text-6xl">Imprimé à la commande.</h1>
-          <p className="mx-auto mt-4 max-w-md text-[15px] text-muted">Chaque article est imprimé pour vous, dans la couleur de votre choix.</p>
+          <h1 className="mt-4 text-4xl font-medium tracking-tight sm:text-5xl">Imprimé à la commande.</h1>
+          <p className="mt-3 max-w-md text-[15px] text-muted">Accessoires, événements, bureau, maison, auto : chaque article est imprimé pour vous, dans la couleur de votre choix.</p>
         </Container>
       </section>
 

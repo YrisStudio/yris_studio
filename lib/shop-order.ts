@@ -6,6 +6,8 @@ export type ShopOrder = {
   user_id: string | null;
   customer_name: string;
   customer_email: string;
+  // Commande d'entreprise : société, SIRET et TVA (voir companyLine).
+  customer_company?: string | null;
   phone: string | null;
   delivery: string | null;
   address: string | null;
@@ -25,12 +27,13 @@ export async function sendShopOrderEmails(o: ShopOrder, paid: boolean) {
   const where = o.delivery === "retrait" ? "Retrait en main propre" : `Livraison : ${o.address}, ${o.postal_code} ${o.city}`;
 
   await notifyOwner({
-    subject: `${paid ? "Commande payée" : "Commande boutique"} ${ref} : ${o.customer_name} (${formatPrice(total)})`,
+    subject: `${o.customer_company ? "[Pro] " : ""}${paid ? "Commande payée" : "Commande boutique"} ${ref} : ${o.customer_name} (${formatPrice(total)})`,
     replyTo: o.customer_email,
     body: o.details ?? "",
     rows: [
       ["Référence", ref],
       ["Nom", o.customer_name],
+      ...(o.customer_company ? ([["Entreprise", o.customer_company]] as [string, string][]) : []),
       ["Email", o.customer_email],
       ["Téléphone", o.phone || "non précisé"],
       ["Réception", where],

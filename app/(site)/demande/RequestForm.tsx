@@ -4,7 +4,9 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { CheckCircle2, Lightbulb, LoaderCircle, Minus, Paperclip, Plus, Ruler, ShoppingBag, X } from "lucide-react";
 import { prepareUpload, sendRequest, type RequestState } from "./actions";
 import Link from "next/link";
-import { MAX_FILE_BYTES, MAX_FILES_BYTES, MAX_FILES_COUNT, formatPrice, requestTypes, type RequestType } from "@/lib/site";
+import { ClientChoice, CompanyFields } from "@/components/CompanyFields";
+import { useEspace } from "@/lib/espace";
+import { MAX_FILE_BYTES, MAX_FILES_BYTES, MAX_FILES_COUNT, formatPrice, requestTypes, type CompanyInfo, type RequestType } from "@/lib/site";
 
 // Seuls les articles à prix fixe se commandent directement (fournis par la page).
 type Orderable = { slug: string; name: string; priceCents: number | null };
@@ -110,6 +112,8 @@ export default function RequestForm({
   user,
   loginHref,
   requireLogin,
+  initialPro = false,
+  company = null,
 }: {
   initialType: RequestType;
   initialArticle?: string;
@@ -118,11 +122,18 @@ export default function RequestForm({
   user: FormUser;
   loginHref: string;
   requireLogin: boolean;
+  // Formulaire ouvert depuis l'espace Entreprises, ou client dont le compte porte une société.
+  initialPro?: boolean;
+  company?: CompanyInfo | null;
 }) {
   const [state, action, pending] = useActionState<RequestState, FormData>(sendRequest, { status: "idle" });
   const [type, setType] = useState<RequestType>(initialType);
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
+  // Particulier ou entreprise : choix du visiteur, sinon l'espace d'où il vient.
+  const espace = useEspace();
+  const [proChoice, setPro] = useState<boolean | null>(null);
+  const pro = proChoice ?? (initialPro || espace === "entreprise");
   const [delivery, setDelivery] = useState<"livraison" | "retrait">("livraison");
   // Client connecté : nom et email sont déjà connus, on les replie sur une ligne.
   const known = Boolean(user?.name && user?.email);
@@ -391,6 +402,8 @@ export default function RequestForm({
           </Step>
 
           <Step n={3} title="Vos coordonnées">
+            <ClientChoice pro={pro} onChange={setPro} />
+            {pro && <CompanyFields initial={company} errors={e} field={field} label={label} />}
             {!(editContact || e.name || e.email) ? (
               <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-panel-2 px-4 py-3">
                 <input type="hidden" name="name" value={user!.name} />

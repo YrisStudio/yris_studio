@@ -13,6 +13,7 @@ export type ProductRow = {
   slug: string;
   name: string;
   category: Category;
+  subcategory: string;
   price_cents: number | null;
   material: string;
   summary: string;
@@ -27,13 +28,14 @@ export type ProductRow = {
   collections: string[];
 };
 
-export const productColumns = "id, slug, name, category, price_cents, material, summary, description, photos, colors, lead_days, active, featured, position, stock_qty, collections";
+export const productColumns = "id, slug, name, category, subcategory, price_cents, material, summary, description, photos, colors, lead_days, active, featured, position, stock_qty, collections";
 
 export const toProduct = (r: ProductRow): Product => ({
   id: r.id,
   slug: r.slug,
   name: r.name,
   category: r.category,
+  subcategory: r.subcategory ?? "",
   priceCents: r.price_cents,
   material: r.material,
   text: r.summary,

@@ -4,11 +4,13 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import Link from "next/link";
 import { CheckCircle2, LoaderCircle, Lock, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { checkout, checkPromo, type CheckoutState } from "./actions";
+import { ClientChoice, CompanyFields } from "@/components/CompanyFields";
+import { useEspace } from "@/lib/espace";
 import { CategoryGlyph } from "@/components/Art";
 import { clearCart, MAX_QTY, setQty, useCart } from "@/lib/cart";
 import { swatch } from "@/lib/colors";
 import { persoBySlug, persoDetail } from "@/lib/perso";
-import { formatPrice, type Category } from "@/lib/site";
+import { formatPrice, type Category, type CompanyInfo } from "@/lib/site";
 
 type CatalogItem = { slug: string; name: string; priceCents: number; photo: string | null; colors: string[]; category: Category };
 
@@ -26,7 +28,9 @@ export default function CartView({
   payOnline,
   cancelled,
   user,
+  company,
 }: {
+  company: CompanyInfo | null;
   catalog: CatalogItem[];
   shippingCents: number;
   payOnline: boolean;
@@ -36,6 +40,10 @@ export default function CartView({
   const cart = useCart();
   const [state, action, pending] = useActionState<CheckoutState, FormData>(checkout, { status: "idle" });
   const [delivery, setDelivery] = useState<"livraison" | "retrait">("livraison");
+  // Commande pour une entreprise : la facture est faite au nom de la société.
+  const espace = useEspace();
+  const [proChoice, setPro] = useState<boolean | null>(null);
+  const pro = proChoice ?? (Boolean(company) || espace === "entreprise");
   const emailRef = useRef<HTMLInputElement>(null);
   const [promoInput, setPromoInput] = useState("");
   const [promo, setPromo] = useState<{ code: string; label: string; discountCents: number; percent: number | null } | null>(null);
@@ -163,6 +171,13 @@ export default function CartView({
 
         <fieldset className="mt-10 space-y-4">
           <legend className="mb-4 text-xl font-medium tracking-tight">Vos coordonnées</legend>
+          <ClientChoice pro={pro} onChange={setPro} />
+          {pro && (
+            <>
+              <CompanyFields initial={company} errors={state.errors} field={field} label={label} />
+              <p className="text-sm text-muted">La facture sera établie au nom de votre entreprise.</p>
+            </>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="c-name" className={label}>
@@ -238,7 +253,7 @@ export default function CartView({
         </fieldset>
       </div>
 
-      <aside className="lg:sticky lg:top-24 lg:self-start">
+      <aside className="lg:sticky lg:top-32 lg:self-start">
         <div className="rounded-2xl border border-line bg-panel-2 p-6">
           <h2 className="text-lg font-medium">Récapitulatif</h2>
           <dl className="mt-5 space-y-2.5 text-sm">

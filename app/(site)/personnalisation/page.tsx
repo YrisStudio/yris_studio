@@ -11,7 +11,9 @@ export const metadata: Metadata = {
   description: `Écrivez votre prénom et voyez votre porte-clés ou votre plaque imprimée en 3D, en direct. Porte-clés ${keyring}, plaque ${plate}.`,
 };
 
-export default function PersonnalisationPage() {
+export default async function PersonnalisationPage({ searchParams }: { searchParams: Promise<{ modele?: string }> }) {
+  const { modele } = await searchParams;
+  const initial = persoModels.find((m) => m.id === modele)?.id ?? "porte-cles";
   return (
     <section className="grid-bg relative overflow-hidden pb-24 pt-10 sm:pt-28">
       <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-80 max-w-3xl rounded-full bg-fg/[0.05] blur-[140px]" />
@@ -23,7 +25,7 @@ export default function PersonnalisationPage() {
             Écrivez un prénom, choisissez le modèle et les couleurs : l&apos;aperçu 3D change en direct. Porte-clés {keyring}, plaque de bureau {plate}.
           </p>
         </div>
-        <Customizer />
+        <Customizer key={initial} initialModel={initial} />
       </Container>
     </section>
   );

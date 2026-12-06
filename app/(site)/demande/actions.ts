@@ -3,7 +3,7 @@
 import { emailEnabled, escapeHtml, notifyOwner, sendRequestConfirmation } from "@/lib/email";
 import { ORDER_FILES_BUCKET, storageNames, storeOrderFiles } from "@/lib/order-files";
 import { getProducts } from "@/lib/products";
-import { MAX_FILE_BYTES, MAX_FILES_BYTES, MAX_FILES_COUNT, formatPrice, orderRef, requestTypes, type RequestType } from "@/lib/site";
+import { MAX_FILE_BYTES, MAX_FILES_BYTES, MAX_FILES_COUNT, formatPrice, orderRef, readCompany, requestTypes, type RequestType } from "@/lib/site";
 import { authEnabled, createClient, getUser } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -12,7 +12,7 @@ export type RequestState = {
   message?: string;
   // La demande a été enregistrée dans le compte du client.
   saved?: boolean;
-  errors?: Partial<Record<"name" | "email" | "details" | "files" | "address", string>>;
+  errors?: Partial<Record<"name" | "email" | "details" | "files" | "address" | "company" | "siret" | "vat", string>>;
 };
 
 const ALLOWED_EXT = /\.(stl|3mf|obj|step|stp|jpe?g|png|heic|webp|pdf)$/i;
@@ -75,7 +75,11 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
   const postalCode = delivery === "livraison" ? get("postal_code").slice(0, 12) : "";
   const city = delivery === "livraison" ? get("city").slice(0, 100) : "";
 
-  const errors: RequestState["errors"] = {};
+  // Client professionnel : la société figure sur le devis et la facture.
+  const pro = get("client") === "entreprise";
+  const biz = pro ? readCompany(get) : null;
+
+  const errors: RequestState["errors"] = { ...biz?.errors };
   if (name.length < 2 || name.length > 100) errors.name = "Indiquez votre nom.";
   if (!EMAIL_RE.test(email) || email.length > 200) errors.email = "Cette adresse email ne semble pas valide.";
   if (type !== "commande" && (details.length < 10 || details.length > 5000))
@@ -110,6 +114,7 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
       user_id: user?.id ?? null,
       customer_name: name,
       customer_email: email,
+      customer_company: biz?.line || null,
       phone: phone || null,
       delivery,
       address: address || null,
@@ -132,13 +137,14 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
   // 2. On vous envoie la demande par email, avec les fichiers joints.
   const article = type === "commande" && product ? product.name : null;
   const emailed = await notifyOwner({
-    subject: `${typeLabel} ${saved ? orderRef(orderId) : ""} : ${article ?? name}`,
+    subject: `${biz ? "[Pro] " : ""}${typeLabel} ${saved ? orderRef(orderId) : ""} : ${article ?? name}`,
     replyTo: email,
     body: details,
     files,
     rows: [
       ["Type", typeLabel],
       ...(saved ? ([["Référence", orderRef(orderId)]] as [string, string][]) : []),
+      ["Client", biz ? `Entreprise : ${biz.line}` : "Particulier"],
       ["Nom", name],
       ["Email", email],
       ["Téléphone", phone || "non précisé"],

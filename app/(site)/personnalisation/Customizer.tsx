@@ -40,9 +40,9 @@ function Swatches({ legend, value, onChange }: { legend: string; value: string; 
   );
 }
 
-export default function Customizer() {
+export default function Customizer({ initialModel = "porte-cles" }: { initialModel?: Model }) {
   const [text, setText] = useState("");
-  const [model, setModel] = useState<Model>("porte-cles");
+  const [model, setModel] = useState<Model>(initialModel);
   const [base, setBase] = useState("Noir");
   const [letters, setLetters] = useState("Blanc");
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);

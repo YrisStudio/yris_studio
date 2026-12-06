@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity";
 import { isAdmin } from "@/lib/admin";
 import { PHOTO_BUCKET } from "@/lib/products";
-import { categories, type Category } from "@/lib/site";
+import { categories, shopCategories, type Category } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 export type ProductState = { status: "idle" | "success" | "error"; message?: string; id?: string };
@@ -40,7 +40,8 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
   const id = get("id");
   const name = get("name").slice(0, 80);
   const slug = slugify(get("slug") || name) || "article";
-  const category = get("category") as Category;
+  const [category, sub = ""] = get("rayon").split("|") as [Category, string?];
+  const subcategory = (shopCategories.find((c) => c.id === category)?.subs as readonly { slug: string }[] | undefined)?.some((x) => x.slug === sub) ? sub : "";
   const price = euros(get("price"));
   const colors = [...new Set(get("colors").split(/[,\n]/).map((c) => c.trim()).filter(Boolean))].slice(0, 12);
   const leadDays = Math.min(Math.max(parseInt(get("lead_days")) || 0, 0), 60);
@@ -54,6 +55,7 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
     name,
     slug,
     category,
+    subcategory,
     price_cents: price,
     material: get("material").slice(0, 40) || "PLA",
     summary: get("summary").slice(0, 200),

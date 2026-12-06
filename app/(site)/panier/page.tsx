@@ -3,7 +3,7 @@ import CartView from "./CartView";
 import { Container } from "@/components/ui";
 import { persoModels } from "@/lib/perso";
 import { getProducts } from "@/lib/products";
-import { SHOP_SHIPPING_CENTS } from "@/lib/site";
+import { companyFromMeta, SHOP_SHIPPING_CENTS } from "@/lib/site";
 import { stripeEnabled } from "@/lib/stripe";
 import { getUser } from "@/lib/supabase/server";
 
@@ -28,6 +28,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
           shippingCents={SHOP_SHIPPING_CENTS}
           payOnline={stripeEnabled}
           cancelled={paiement === "annule"}
+          company={companyFromMeta(user?.user_metadata)}
           user={user ? { name: String(user.user_metadata?.full_name ?? ""), email: user.email ?? "" } : null}
         />
       </Container>

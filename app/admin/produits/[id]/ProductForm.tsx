@@ -4,7 +4,7 @@ import { useActionState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Trash2 } from "lucide-react";
 import { deleteProduct, saveProduct, type ProductState } from "../actions";
-import { categories, categoryLabel, filamentMaterials, type Product } from "@/lib/site";
+import { filamentMaterials, shopCategories, type Product } from "@/lib/site";
 
 const field =
   "w-full rounded-md border border-line bg-bg/60 px-2.5 py-1.5 text-base text-fg outline-none transition placeholder:text-muted/50 focus:border-accent sm:text-[13px]";
@@ -52,13 +52,19 @@ export default function ProductForm({ product, collections }: { product: Product
         </div>
         <div>
           <label htmlFor="p-cat" className={label}>
-            Catégorie
+            Rayon
           </label>
-          <select id="p-cat" name="category" defaultValue={product?.category ?? "Maison"} className={field}>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {categoryLabel(c)}
-              </option>
+          {/* Rayon et sous-rayon en un seul choix : « Bureau › Pots à crayons ». */}
+          <select id="p-cat" name="rayon" defaultValue={`${product?.category ?? "Maison"}|${product?.subcategory ?? ""}`} className={field}>
+            {shopCategories.map((c) => (
+              <optgroup key={c.id} label={c.label}>
+                <option value={`${c.id}|`}>{c.label} (sans sous-rayon)</option>
+                {c.subs.map((s) => (
+                  <option key={s.slug} value={`${c.id}|${s.slug}`}>
+                    {c.label} › {s.label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>

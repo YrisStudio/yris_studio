@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, Settings } from "lucide-react";
 import { Container } from "@/components/ui";
 import SettingsForm, { field, label } from "./SettingsForm";
-import { updateEmail, updateName, updatePassword } from "./actions";
+import { updateCompany, updateEmail, updateName, updatePassword } from "./actions";
+import { CompanyFields } from "@/components/CompanyFields";
+import { companyFromMeta } from "@/lib/site";
 import { getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -17,6 +19,7 @@ export default async function ParametresPage() {
   if (!user) redirect("/connexion?next=/compte/parametres");
   const name = String(user.user_metadata?.full_name ?? "");
   const pendingEmail = user.new_email;
+  const company = companyFromMeta(user.user_metadata);
 
   return (
     <>
@@ -47,6 +50,15 @@ export default async function ParametresPage() {
               <label htmlFor="name" className={label}>Prénom ou pseudo</label>
               <input id="name" name="name" defaultValue={name} maxLength={40} autoComplete="given-name" className={field} />
             </div>
+          </SettingsForm>
+
+          <SettingsForm
+            action={updateCompany}
+            title="Entreprise"
+            description="Vous commandez pour une société ? Ses informations seront pré-remplies et figureront sur vos devis et factures. Laissez le nom vide pour la retirer."
+            submitLabel="Enregistrer"
+          >
+            <CompanyFields initial={company} field={field} label={label} />
           </SettingsForm>
 
           <SettingsForm

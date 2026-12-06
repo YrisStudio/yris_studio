@@ -33,7 +33,7 @@ export async function POST(req: Request) {
       .update({ payment: "payée", paid_at: new Date().toISOString(), final_cents: session.amount_total })
       .eq("stripe_session", session.id)
       .eq("payment", "en attente")
-      .select("id, user_id, customer_name, customer_email, phone, delivery, address, postal_code, city, details, estimated_cents, lines, items, promo_code")
+      .select("id, user_id, customer_name, customer_email, customer_company, phone, delivery, address, postal_code, city, details, estimated_cents, lines, items, promo_code")
       .maybeSingle();
     if (error) {
       console.error("Webhook Stripe : mise à jour impossible", error.message);

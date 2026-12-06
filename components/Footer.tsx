@@ -21,6 +21,7 @@ export default function Footer() {
               {item.label}
             </Link>
           ))}
+          <Link href="/entreprises" className="hover:text-fg">Entreprises</Link>
           <Link href="/demande" className="hover:text-fg">Demander un devis</Link>
         </nav>
         <div className="flex flex-col gap-2.5">

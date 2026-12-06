@@ -5,7 +5,7 @@ import { cleanPerso, parsePersoColor, persoBySlug, persoDetail } from "@/lib/per
 import { getProducts } from "@/lib/products";
 import { sendShopOrderEmails, type ShopOrder } from "@/lib/shop-order";
 import { findPromo, recordPromoUse } from "@/lib/promo";
-import { formatPrice, orderRef, SHOP_SHIPPING_CENTS, site } from "@/lib/site";
+import { formatPrice, orderRef, readCompany, SHOP_SHIPPING_CENTS, site } from "@/lib/site";
 import { stripe, stripeEnabled } from "@/lib/stripe";
 import { authEnabled, createClient, getUser } from "@/lib/supabase/server";
 
@@ -14,7 +14,7 @@ export type CheckoutState = {
   message?: string;
   ref?: string;
   url?: string;
-  errors?: Partial<Record<"name" | "email" | "address" | "items" | "promo" | "cgv", string>>;
+  errors?: Partial<Record<"name" | "email" | "address" | "items" | "promo" | "cgv" | "company" | "siret" | "vat", string>>;
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -64,7 +64,10 @@ export async function checkout(_prev: CheckoutState, formData: FormData): Promis
   const postalCode = delivery === "livraison" ? get("postal_code").slice(0, 12) : "";
   const city = delivery === "livraison" ? get("city").slice(0, 100) : "";
 
-  const errors: CheckoutState["errors"] = {};
+  // Commande d'entreprise : la société figure sur la facture.
+  const biz = get("client") === "entreprise" ? readCompany(get) : null;
+
+  const errors: CheckoutState["errors"] = { ...biz?.errors };
   if (!items.length) errors.items = "Votre panier est vide.";
   if (name.length < 2) errors.name = "Indiquez votre nom.";
   if (!EMAIL_RE.test(email)) errors.email = "Cette adresse email ne semble pas valide.";
@@ -95,6 +98,7 @@ export async function checkout(_prev: CheckoutState, formData: FormData): Promis
     user_id: user?.id ?? null,
     customer_name: name,
     customer_email: email,
+    customer_company: biz?.line || null,
     phone: phone || null,
     delivery,
     address: address || null,

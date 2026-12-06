@@ -1,4 +1,4 @@
-import { Box, Car, Clock, FileBox, House, Layers, LampDesk, Package, Euro, Wrench, type LucideIcon } from "lucide-react";
+import { Box, Car, KeyRound, PartyPopper, Clock, FileBox, House, Layers, LampDesk, Package, Euro, Wrench, type LucideIcon } from "lucide-react";
 import { Mono } from "@/components/ui";
 import { type Category } from "@/lib/site";
 
@@ -232,7 +232,9 @@ export function CarPartCard() {
   );
 }
 
-const categoryIcons: Record<Category, LucideIcon> = {
+export const categoryIcons: Record<Category, LucideIcon> = {
+  Accessoires: KeyRound,
+  Evenements: PartyPopper,
   Auto: Car,
   Maison: House,
   Bureau: LampDesk,

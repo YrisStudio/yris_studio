@@ -3,7 +3,7 @@ import { CategoryGlyph, StepPrint, StepQuote, StepUpload } from "@/components/Ar
 import { ScrollWords, Spotlight } from "@/components/motion";
 import { Container, Eyebrow, Mono, PrimaryLink, SecondaryLink, SectionTitle } from "@/components/ui";
 import FavoriteButton from "@/components/FavoriteButton";
-import { faq, formatPrice, steps, type Product } from "@/lib/site";
+import { categoryLabel, faq, formatPrice, steps, type Product } from "@/lib/site";
 
 // Délai d'apparition en cascade pour une liste d'éléments.
 export const stagger = (i: number, step = 90) => ({ "--d": `${i * step}ms` }) as React.CSSProperties;
@@ -52,7 +52,7 @@ export function ProductCard({
           )}
         </div>
         <Mono className="mt-5">
-          {product.category}
+          {categoryLabel(product.category)}
         </Mono>
         <h3 className="mt-1 text-lg font-medium tracking-tight">
           <Link href={`/boutique/${product.slug}`} className="hover:underline hover:underline-offset-4">
@@ -154,16 +154,16 @@ export function HowItWorks() {
   );
 }
 
-export function Faq() {
+export function Faq({ items = faq, title = "Questions fréquentes." }: { items?: readonly { q: string; a: string }[]; title?: string }) {
   return (
     <section className="theme-light py-28">
       <Container className="max-w-[760px]">
         <div data-reveal>
-          <SectionTitle eyebrow="FAQ" title="Questions fréquentes." />
+          <SectionTitle eyebrow="FAQ" title={title} />
         </div>
         {/* Accordéon daisyUI : un seul élément ouvert à la fois (même name), contenu trouvable avec Ctrl+F. */}
         <div className="space-y-2">
-          {faq.map((item, i) => (
+          {items.map((item, i) => (
             <div key={item.q} data-reveal style={stagger(i, 70)}>
               <details name="faq" className="faq-item collapse collapse-plus">
                 <summary className="collapse-title">{item.q}</summary>
@@ -179,7 +179,14 @@ export function Faq() {
   );
 }
 
-export function FinalCta() {
+type Cta = { href: string; label: string };
+
+export function FinalCta({
+  title = "Une pièce en tête ?",
+  text = "Envoyez-nous un fichier, une photo ou quelques mots. Réponse sous 48 heures.",
+  primary = { href: "/demande", label: "Demander un devis" },
+  secondary = { href: "/boutique", label: "Voir la boutique" },
+}: { title?: string; text?: string; primary?: Cta; secondary?: Cta }) {
   return (
     // Le fond blanc derrière laisse voir l'arrondi des coins du haut.
     <div className="theme-light">
@@ -189,14 +196,14 @@ export function FinalCta() {
           <div data-reveal>
             <Eyebrow>Devis gratuit</Eyebrow>
             <h2 className="mx-auto mt-5 max-w-xl text-[40px] font-medium leading-[1.05] tracking-tight sm:text-6xl">
-              Une pièce en tête ?
+              {title}
             </h2>
             <p className="mx-auto mt-5 max-w-md text-[15px] text-muted">
-              Envoyez-nous un fichier, une photo ou quelques mots. Réponse sous 48 heures.
+              {text}
             </p>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <PrimaryLink href="/demande">Demander un devis</PrimaryLink>
-              <SecondaryLink href="/boutique">Voir la boutique</SecondaryLink>
+              <PrimaryLink href={primary.href}>{primary.label}</PrimaryLink>
+              <SecondaryLink href={secondary.href}>{secondary.label}</SecondaryLink>
             </div>
           </div>
         </Container>
