@@ -30,7 +30,7 @@ export const defaultCompany: Company = {
   postalCode: "",
   city: "",
   email: site.email,
-  phone: "",
+  phone: site.phone,
   website: "yris-studio.com",
   paymentTerms: "Paiement à la commande",
   mediator: "",

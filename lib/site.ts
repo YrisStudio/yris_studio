@@ -7,7 +7,11 @@ export const site = {
   description:
     "Yris imprime en 3D les pièces dont vous avez besoin : pièces auto, objets du quotidien, prototypes. Commandez, demandez un devis ou proposez votre projet.",
   email: "contact@yris-studio.com",
+  phone: "+33 7 75 69 77 57",
 };
+
+// Lien « appeler » : tel:+33775697757.
+export const phoneHref = `tel:${site.phone.replace(/\s/g, "")}`;
 
 export const nav = [
   { href: "/boutique", label: "Boutique" },

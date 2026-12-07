@@ -1,7 +1,7 @@
 import Link from "next/link";
 import NewsletterForm from "@/components/NewsletterForm";
 import { legalLinks } from "@/lib/legal";
-import { nav, site } from "@/lib/site";
+import { nav, phoneHref, site } from "@/lib/site";
 
 export default function Footer() {
   return (
@@ -26,6 +26,7 @@ export default function Footer() {
         </nav>
         <div className="flex flex-col gap-2.5">
           <a href={`mailto:${site.email}`} className="hover:text-fg">{site.email}</a>
+          <a href={phoneHref} className="hover:text-fg">{site.phone}</a>
           <Link href="/signaler" className="hover:text-fg">Signaler un problème</Link>
         </div>
         <NewsletterForm />
