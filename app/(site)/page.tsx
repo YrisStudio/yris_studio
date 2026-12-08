@@ -1,76 +1,241 @@
 import type { Metadata } from "next";
+import { ArrowRight, Building2, FileUp, Lightbulb, ShoppingBag } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight, Building2, UserRound } from "lucide-react";
-import { Container } from "@/components/ui";
-import { site } from "@/lib/site";
+import { CarPartCard, categoryIcons } from "@/components/Art";
+import { CountUp, Spotlight } from "@/components/motion";
+import { Faq, FilesMarquee, FinalCta, HowItWorks, Manifesto, ProductCard, stagger } from "@/components/sections";
+import SetEspace from "@/components/SetEspace";
+import { Container, Eyebrow, Mono, PrimaryLink, SecondaryLink, SectionTitle, TextLink } from "@/components/ui";
+import { getProducts } from "@/lib/products";
+import { shopCategories, shopHref, site } from "@/lib/site";
+
+// Page préparée à l'avance, rafraîchie toutes les 5 minutes et dès qu'un article change.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: { absolute: `${site.name} · ${site.tagline}` },
   description: site.description,
 };
 
-// Accueil : le visiteur choisit son espace, Particulier ou Entreprise.
-const choices = [
-  {
-    href: "/particuliers",
-    Icon: UserRound,
-    label: "Particulier",
-    text: "Pièces auto, objets du quotidien, cadeaux personnalisés et pièces sur mesure.",
-    points: ["Boutique en ligne", "Personnalisation au prénom", "Devis gratuit sous 48 h"],
-  },
-  {
-    href: "/entreprises",
-    Icon: Building2,
-    label: "Entreprise",
-    text: "Prototypes, petites séries, pièces de rechange, outillage et objets à votre logo.",
-    points: ["Prix dégressifs", "Facture à votre société", "Fichiers confidentiels"],
-  },
-] as const;
+const title = "Vos idées. Imprimées.".split(" ");
 
-export default function Home() {
+
+const files = [
+  { ext: ".stl", use: "Le plus courant" },
+  { ext: ".3mf", use: "Avec réglages" },
+  { ext: ".obj", use: "Modèle 3D" },
+  { ext: ".step", use: "Fichier CAO" },
+];
+
+const starts = [
+  { icon: FileUp, title: "Sur mesure", text: "Un fichier STL, une photo ou des mesures. On s'occupe du reste.", href: "/demande?type=sur-mesure", cta: "Envoyer" },
+  { icon: Lightbulb, title: "Votre projet", text: "Prototype, petite série, idée à concrétiser. Parlons-en.", href: "/demande?type=projet", cta: "Proposer" },
+  { icon: ShoppingBag, title: "Boutique", text: "Des articles prêts à imprimer, en quelques clics.", href: "/boutique", cta: "Parcourir" },
+];
+
+export default async function Home() {
+  // Mini boutique de l'accueil : les articles « mis en avant » dans le gestionnaire (3 au plus).
+  const products = await getProducts();
+  const picked = products.filter((p) => p.featured);
+  const featured = [...picked, ...products.filter((p) => !p.featured && p.priceCents !== null)].slice(0, 6);
   return (
-    <section className="grid-bg relative flex min-h-[calc(100dvh-4rem)] items-center overflow-hidden py-10 sm:py-20">
-      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[420px] max-w-4xl rounded-full bg-fg/[0.05] blur-[140px]" />
-      <Container className="relative">
-        <div className="animate-rise text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/yris-mark-transparent.svg" alt="" width={44} height={44} className="mx-auto h-9 w-auto sm:h-11" />
-          <h1 className="mx-auto mt-5 max-w-2xl text-[36px] font-medium leading-[1.05] tracking-tight sm:text-6xl">
-            Bienvenue chez{" "}
-            <span className="bg-gradient-to-r from-accent-2 to-accent bg-clip-text text-transparent">Yris.</span>
+    <>
+      <SetEspace espace="particulier" />
+      {/* Bandeau court, puis la boutique tout de suite, comme sur les grandes boutiques. */}
+      <section className="grid-bg relative overflow-hidden pb-10 pt-12 sm:pt-16">
+        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[320px] max-w-4xl animate-pulse rounded-full bg-fg/[0.05] blur-[140px] [animation-duration:6s]" />
+        <Container className="relative text-center">
+          <div className="animate-rise">
+            <Eyebrow>
+              <span className="mr-2 inline-block size-1.5 animate-pulse-dot rounded-full bg-emerald-400 align-middle" />
+              Impression 3D à la demande
+            </Eyebrow>
+          </div>
+          <h1 className="mx-auto mt-5 max-w-3xl text-[40px] font-medium leading-[1.05] tracking-tight sm:text-6xl">
+            {title.map((w, i) => (
+              <span
+                key={i}
+                className={`inline-block animate-rise ${i === 2 ? "bg-gradient-to-r from-accent-2 to-accent bg-clip-text text-transparent" : ""}`}
+                style={{ animationDelay: `${120 + i * 110}ms` }}
+              >
+                {w}&nbsp;
+              </span>
+            ))}
           </h1>
-          <p className="mx-auto mt-5 max-w-md text-[15px] leading-relaxed text-muted sm:text-base">
-            L&apos;impression 3D à la demande. Pour commencer, dites-nous qui vous êtes.
-          </p>
-        </div>
+          <div className="animate-rise [animation-delay:500ms]">
+            <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-muted sm:text-base">
+              Accessoires, déco d&apos;événements, bureau, maison, auto. Choisissez dans la boutique ou demandez une pièce sur mesure.
+            </p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
+              <PrimaryLink href="/boutique">Voir la boutique</PrimaryLink>
+              <SecondaryLink href="/demande">Demander un devis</SecondaryLink>
+            </div>
+          </div>
+        </Container>
+      </section>
 
-        <div className="mx-auto mt-8 grid max-w-3xl gap-3 sm:mt-14 sm:gap-4 sm:grid-cols-2">
-          {choices.map(({ href, Icon, label, text, points }, i) => (
+      {/* Boutique : les rayons, puis une sélection d'articles. */}
+      <section className="theme-light py-14 sm:py-16">
+        <Container>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="text-3xl font-medium tracking-tight sm:text-4xl">Nos rayons</h2>
+            <TextLink href="/boutique">Toute la boutique</TextLink>
+          </div>
+          {/* 6 rayons + la tuile Entreprises : 2 colonnes (téléphone), 4, puis 7 sur une ligne. */}
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+            {shopCategories.map((c) => {
+              const Icon = categoryIcons[c.id];
+              return (
+                <Link
+                  key={c.id}
+                  href={shopHref(c.id)}
+                  className="group rounded-2xl border border-line bg-panel-2 p-4 transition hover:-translate-y-0.5 hover:border-accent"
+                >
+                  <Icon size={22} className="text-accent transition-transform group-hover:scale-110" aria-hidden />
+                  <p className="mt-3 font-medium tracking-tight">{c.label}</p>
+                  <p className="mt-1 text-[12.5px] leading-snug text-muted">{c.subs.slice(0, 2).map((x) => x.label).join(", ")}…</p>
+                </Link>
+              );
+            })}
             <Link
-              key={href}
-              href={href}
-              className="group relative flex animate-rise flex-col rounded-2xl border border-line-strong bg-panel p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-[0_30px_80px_-30px_rgb(0_0_0/0.9)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:p-8"
-              style={{ animationDelay: `${200 + i * 120}ms` }}
+              href="/entreprises"
+              className="group col-span-2 flex flex-col rounded-2xl bg-[#0b0b0a] p-4 text-white transition hover:-translate-y-0.5 hover:ring-2 hover:ring-accent lg:col-span-1"
             >
-              <span className="hidden size-12 place-items-center rounded-xl sm:grid border border-line bg-panel-2 transition-all duration-300 group-hover:scale-110 group-hover:border-accent">
-                <Icon size={22} className="text-accent" aria-hidden />
-              </span>
-              <span className="text-sm text-muted sm:mt-6">Je suis un</span>
-              <span className="text-3xl font-medium tracking-tight">{label}</span>
-              <span className="mt-2 text-sm leading-relaxed text-muted sm:mt-3">{text}</span>
-              <ul className="mt-5 hidden space-y-1.5 text-sm text-fg/80 sm:block">
-                {points.map((p) => (
-                  <li key={p}>✓ {p}</li>
-                ))}
-              </ul>
-              <span className="mt-5 inline-flex items-center gap-2 self-start sm:mt-7 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-all group-hover:gap-3">
-                Entrer
-                <ArrowRight size={16} aria-hidden />
-              </span>
+              <Building2 size={22} className="text-accent transition-transform group-hover:scale-110" aria-hidden />
+              <p className="mt-3 flex items-center gap-1.5 font-medium tracking-tight">
+                Entreprises
+                <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </p>
+              <p className="mt-1 text-[12.5px] leading-snug text-white/60">Prototypes, séries, objets à votre logo…</p>
             </Link>
-          ))}
-        </div>
-      </Container>
-    </section>
+          </div>
+
+          <div className="mt-14 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="text-3xl font-medium tracking-tight sm:text-4xl">À la une</h2>
+            <TextLink href="/boutique">Voir tous les articles ({products.length})</TextLink>
+          </div>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((p, i) => (
+              <ProductCard key={p.slug} product={p} index={i} showFavorite={false} />
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* Catégorie Entreprises, juste sous la boutique. */}
+      <section id="entreprises" className="py-16">
+        <Container>
+          <div className="grid items-center gap-8 rounded-2xl border border-line-strong bg-panel p-8 sm:p-10 md:grid-cols-[1fr_auto]">
+            <div>
+              <Eyebrow>
+                <Building2 size={13} className="mr-1.5 inline align-[-2px] text-accent" aria-hidden />
+                Entreprises
+              </Eyebrow>
+              <h2 className="mt-4 text-2xl font-medium tracking-tight sm:text-3xl">Vous êtes un professionnel ?</h2>
+              <p className="mt-3 max-w-xl text-[15px] text-muted">
+                Prototypes, petites séries, pièces de rechange et objets à votre logo, avec des prix dégressifs et une facture au nom
+                de votre société.
+              </p>
+              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-fg/80">
+                <li>✓ Prix dégressifs</li>
+                <li>✓ Facture à votre société</li>
+                <li>✓ Fichiers confidentiels</li>
+              </ul>
+            </div>
+            <PrimaryLink href="/entreprises">Découvrir l&apos;espace pro</PrimaryLink>
+          </div>
+        </Container>
+      </section>
+
+      <FilesMarquee />
+
+      {/* Blanc */}
+      <Manifesto />
+      <HowItWorks />
+
+      {/* Blanc : bento */}
+      <section className="theme-light py-28">
+        <Container>
+          <div data-reveal>
+            <SectionTitle eyebrow="Trois façons de commencer" title="Tout ce qu'il vous faut pour imprimer." />
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {starts.map((t, i) => (
+              <div key={t.title} data-reveal style={stagger(i)}>
+                <Spotlight className="h-full p-6">
+                  <span className="grid size-10 place-items-center rounded-lg border border-line bg-panel-2 transition-all duration-300 group-hover:rotate-6 group-hover:scale-110 group-hover:border-accent">
+                    <t.icon size={18} className="text-accent" aria-hidden />
+                  </span>
+                  <h3 className="mt-6 text-lg font-medium tracking-tight">{t.title}</h3>
+                  <p className="mt-2 text-sm text-muted">{t.text}</p>
+                  <div className="relative mt-5">
+                    <TextLink href={t.href}>{t.cta}</TextLink>
+                  </div>
+                </Spotlight>
+              </div>
+            ))}
+
+            <div data-reveal style={stagger(3)}>
+              <div className="flex h-full flex-col justify-between rounded-2xl bg-[#0b0b0a] p-6 text-white">
+                <Mono className="text-white/50">Devis</Mono>
+                <p className="mt-6 text-7xl font-medium tracking-tight">
+                  <CountUp to={48} />
+                  <span className="text-accent"> h</span>
+                </p>
+                <p className="mt-2 text-sm text-white/60">pour recevoir votre devis gratuit.</p>
+              </div>
+            </div>
+
+            <div data-reveal style={stagger(4)} className="md:col-span-2">
+              <Spotlight className="h-full p-6">
+                <Mono>Fichiers acceptés</Mono>
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {files.map((f) => (
+                    <div
+                      key={f.ext}
+                      className="rounded-lg border border-line bg-panel-2 p-3 transition-all duration-300 hover:-translate-y-1 hover:border-accent"
+                    >
+                      <p className="font-mono text-xl font-medium">{f.ext}</p>
+                      <p className="mt-1 text-[12px] text-fg/80">{f.use}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="relative mt-5">
+                  <TextLink href="/demande?type=sur-mesure">Pas de fichier ? Une photo suffit</TextLink>
+                </div>
+              </Spotlight>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      {/* Noir : pièces auto */}
+      <section className="relative overflow-hidden py-28">
+        <div className="pointer-events-none absolute -right-40 top-1/2 h-96 w-96 -translate-y-1/2 rounded-full bg-fg/[0.05] blur-[120px]" />
+        <Container className="relative grid items-center gap-16 md:grid-cols-2">
+          <div data-reveal>
+            <Eyebrow>Pièces auto</Eyebrow>
+            <h2 className="mt-5 text-[34px] font-medium leading-[1.1] tracking-tight sm:text-5xl">
+              La pièce introuvable, recréée.
+            </h2>
+            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-muted">
+              Clips, caches, boutons, supports. Reproduits d&apos;après votre pièce cassée, solides et résistants à la
+              chaleur de l&apos;habitacle.
+            </p>
+            <div className="mt-8">
+              <PrimaryLink href="/demande?type=sur-mesure">Demander une pièce auto</PrimaryLink>
+            </div>
+          </div>
+          <div data-reveal style={stagger(2, 100)} className="grid-bg rounded-2xl border border-line bg-panel px-8 py-14">
+            <CarPartCard />
+          </div>
+        </Container>
+      </section>
+
+      {/* Blanc */}
+      <Faq />
+      {/* Noir */}
+      <FinalCta />
+    </>
   );
 }

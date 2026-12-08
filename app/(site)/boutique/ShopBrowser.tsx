@@ -228,7 +228,7 @@ export function ShopBrowser({
   return (
     <>
       {/* Barre de recherche et de tri, collée en haut pendant le défilement. */}
-      <div className="sticky top-[6.25rem] z-30 border-b border-line bg-bg/90 backdrop-blur-xl">
+      <div className="sticky top-16 z-30 border-b border-line bg-bg/90 backdrop-blur-xl">
         <Container className="flex items-center gap-2 py-3">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Rechercher dans la boutique</span>
@@ -283,7 +283,7 @@ export function ShopBrowser({
 
         <div className="mt-6 grid gap-10 lg:grid-cols-[220px_1fr]">
           <aside className="hidden lg:block">
-            <div className="sticky top-44">{sidebar}</div>
+            <div className="sticky top-36">{sidebar}</div>
           </aside>
 
           <div className="min-w-0">

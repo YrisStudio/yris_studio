@@ -6,6 +6,7 @@ import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { addToCart, MAX_QTY } from "@/lib/cart";
 import { swatch } from "@/lib/colors";
 import { formatPrice } from "@/lib/site";
+import { useProductColor } from "./ProductColor";
 
 // Sur téléphone, une barre fixe en bas de l'écran reprend le bouton dès qu'on a défilé au-delà.
 function useScrolledPast() {
@@ -46,9 +47,9 @@ function StickyBar({ show, children }: { show: boolean; children: React.ReactNod
 }
 
 // Choix de la couleur et de la quantité, puis ajout au panier.
-export default function BuyBox({ slug, name, priceCents, colors }: { slug: string; name: string; priceCents: number | null; colors: string[] }) {
-  const options = colors.length ? colors : ["Au choix"];
-  const [color, setColor] = useState(options[0]);
+// La couleur est partagée avec l'aperçu 3D, qui se recolore en direct.
+export default function BuyBox({ slug, name, priceCents }: { slug: string; name: string; priceCents: number | null }) {
+  const { color, setColor, options, hasColors } = useProductColor();
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [anchor, past] = useScrolledPast();
@@ -90,7 +91,7 @@ export default function BuyBox({ slug, name, priceCents, colors }: { slug: strin
             <label key={c} className="cursor-pointer">
               <input type="radio" name="color" value={c} checked={color === c} onChange={() => setColor(c)} className="peer sr-only" />
               <span className="inline-flex items-center gap-2 rounded-full border border-line-strong py-1.5 pl-1.5 pr-3.5 text-sm transition peer-checked:border-fg peer-checked:ring-1 peer-checked:ring-fg peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
-                {colors.length > 0 && (
+                {hasColors && (
                   <span className="size-5 rounded-full border border-black/10" style={{ background: swatch(c) }} aria-hidden />
                 )}
                 {c}
@@ -98,7 +99,7 @@ export default function BuyBox({ slug, name, priceCents, colors }: { slug: strin
             </label>
           ))}
         </div>
-        {!colors.length && <p className="mt-2 text-xs text-muted">Précisez la couleur souhaitée dans le panier.</p>}
+        {!hasColors && <p className="mt-2 text-xs text-muted">Précisez la couleur souhaitée dans le panier.</p>}
       </fieldset>
 
       <div ref={anchor} className="flex items-stretch gap-3">

@@ -16,7 +16,7 @@ export const phoneHref = `tel:${site.phone.replace(/\s/g, "")}`;
 export const nav = [
   { href: "/boutique", label: "Boutique" },
   { href: "/personnalisation", label: "Personnalisation" },
-  { href: "/particuliers#fonctionnement", label: "Fonctionnement" },
+  { href: "/#fonctionnement", label: "Fonctionnement" },
 ];
 
 // Liens de l'en-tête quand le visiteur est dans l'espace Entreprises.
@@ -25,12 +25,6 @@ export const proNav = [
   { href: "/entreprises#avantages", label: "Avantages" },
   { href: "/boutique", label: "Boutique" },
 ];
-
-// Les deux espaces du site, choisis en haut de chaque page.
-export const espaces = [
-  { id: "particulier", label: "Particuliers", href: "/particuliers" },
-  { id: "entreprise", label: "Entreprises", href: "/entreprises" },
-] as const;
 
 // Demande d'un professionnel : lien vers /demande avec le formulaire en mode entreprise.
 export const proQuoteHref = (type: "projet" | "sur-mesure" = "projet") => `/demande?type=${type}&client=entreprise`;
@@ -240,6 +234,8 @@ export type Product = {
   description: string;
   // Adresses publiques des photos, la première sert de couverture.
   photos: string[];
+  // Photos rendues pour chaque couleur (scripts/rendus), clé = nom de la couleur ("" sans couleur).
+  photosByColor: Record<string, string[]>;
   colors: string[];
   leadDays: number;
   active: boolean;

@@ -1,0 +1,11 @@
+[
+  { "slug": "support-casque", "colors": ["Noir", "Blanc"] },
+  { "slug": "organiseur-tiroir", "colors": ["Blanc", "Noir", "Gris", "Vert"] },
+  { "slug": "crochets-muraux", "colors": ["Blanc", "Noir", "Gris"] },
+  { "slug": "passe-cables", "colors": ["Noir", "Blanc"] },
+  { "slug": "support-telephone-grille", "colors": ["Noir", "Blanc", "Gris"] },
+  { "slug": "clips-garnissage", "colors": ["Noir", "Gris"] },
+  { "slug": "bouton-tableau-de-bord", "colors": [] },
+  { "slug": "cache-crochet-remorquage", "colors": [] },
+  { "slug": "pieces-detachees", "colors": [] }
+]

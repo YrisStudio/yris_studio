@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, Clock, Truck } from "lucide-react";
 import BuyBox from "./BuyBox";
 import Gallery from "./Gallery";
+import { ProductColorProvider } from "./ProductColor";
 import { ProductCard } from "@/components/sections";
 import { Container, Mono } from "@/components/ui";
 import { getProduct, getProducts } from "@/lib/products";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: product.name,
     description: product.text,
-    openGraph: product.photos[0] ? { images: [product.photos[0]] } : undefined,
+    openGraph: product.photos[0] ? { images: [new URL(product.photos[0], site.url).href] } : undefined,
   };
 }
 
@@ -54,7 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     "@type": "Product",
     name: product.name,
     description: product.description || product.text,
-    image: product.photos,
+    image: product.photos.map((p) => new URL(p, site.url).href),
     brand: { "@type": "Brand", name: "Yris Studio" },
     ...(product.priceCents !== null && {
       offers: {
@@ -90,8 +91,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           )}
         </nav>
 
+        <ProductColorProvider colors={product.colors}>
         <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-          <Gallery photos={product.photos} name={product.name} category={product.category} />
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <Gallery photos={product.photos} photosByColor={product.photosByColor} name={product.name} category={product.category} />
+          </div>
 
           <div className="lg:pt-2">
             <Mono>
@@ -101,7 +105,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <p className={`mt-4 font-mono text-2xl ${product.priceCents === null ? "text-muted" : ""}`}>{formatPrice(product.priceCents)}</p>
             {product.text && <p className="mt-4 text-[15px] leading-relaxed text-fg/80">{product.text}</p>}
 
-            <BuyBox slug={product.slug} name={product.name} priceCents={product.priceCents} colors={product.colors} />
+            <BuyBox slug={product.slug} name={product.name} priceCents={product.priceCents} />
 
             <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
               {facts.map((f) => (
@@ -123,6 +127,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             )}
           </div>
         </div>
+        </ProductColorProvider>
 
         {related.length > 0 && (
           <section className="mt-24">

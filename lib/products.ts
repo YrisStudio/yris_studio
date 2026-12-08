@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
+import rendus from "@/lib/rendus-photos.json";
 import type { Category, Product } from "@/lib/site";
 
 // Articles de la boutique, lus dans la table products (gérée dans Gestionnaire → Produits).
@@ -30,6 +31,20 @@ export type ProductRow = {
 
 export const productColumns = "id, slug, name, category, subcategory, price_cents, material, summary, description, photos, colors, lead_days, active, featured, position, stock_qty, collections";
 
+// Photos rendues avec Blender (scripts/rendus/tout.mjs) : en tête, dans la première couleur. Elles
+// remplacent les anciens rendus automatiques (/rendus/<slug>-1.webp) ; les vraies photos ajoutées
+// dans le gestionnaire restent à la suite.
+const OLD_RENDER = /\/rendus\/[^/]+-\d+\.webp$/;
+function photosOf(r: ProductRow) {
+  const byColor: Record<string, string[]> = (rendus as Record<string, Record<string, string[]>>)[r.slug] ?? {};
+  const uploaded = (r.photos ?? []).map(photoUrl);
+  const first = byColor[r.colors?.[0] ?? ""] ?? Object.values(byColor)[0] ?? [];
+  return {
+    photos: first.length ? [...first, ...uploaded.filter((u) => !OLD_RENDER.test(u))] : uploaded,
+    photosByColor: byColor,
+  };
+}
+
 export const toProduct = (r: ProductRow): Product => ({
   id: r.id,
   slug: r.slug,
@@ -40,7 +55,7 @@ export const toProduct = (r: ProductRow): Product => ({
   material: r.material,
   text: r.summary,
   description: r.description,
-  photos: (r.photos ?? []).map(photoUrl),
+  ...photosOf(r),
   colors: r.colors ?? [],
   leadDays: r.lead_days,
   active: r.active,

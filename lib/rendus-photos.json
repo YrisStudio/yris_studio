@@ -1,0 +1,98 @@
+{
+  "support-casque": {
+    "Noir": [
+      "/rendus/photos/support-casque-noir-packshot.webp",
+      "/rendus/photos/support-casque-noir-casque.webp",
+      "/rendus/photos/support-casque-noir-bureau.webp"
+    ],
+    "Blanc": [
+      "/rendus/photos/support-casque-blanc-packshot.webp",
+      "/rendus/photos/support-casque-blanc-casque.webp",
+      "/rendus/photos/support-casque-blanc-bureau.webp"
+    ]
+  },
+  "organiseur-tiroir": {
+    "Blanc": [
+      "/rendus/photos/organiseur-tiroir-blanc-packshot.webp",
+      "/rendus/photos/organiseur-tiroir-blanc-bureau.webp"
+    ],
+    "Noir": [
+      "/rendus/photos/organiseur-tiroir-noir-packshot.webp",
+      "/rendus/photos/organiseur-tiroir-noir-bureau.webp"
+    ],
+    "Gris": [
+      "/rendus/photos/organiseur-tiroir-gris-packshot.webp",
+      "/rendus/photos/organiseur-tiroir-gris-bureau.webp"
+    ],
+    "Vert": [
+      "/rendus/photos/organiseur-tiroir-vert-packshot.webp",
+      "/rendus/photos/organiseur-tiroir-vert-bureau.webp"
+    ]
+  },
+  "bouton-tableau-de-bord": {
+    "": [
+      "/rendus/photos/bouton-tableau-de-bord-standard-packshot.webp",
+      "/rendus/photos/bouton-tableau-de-bord-standard-bureau.webp"
+    ]
+  },
+  "crochets-muraux": {
+    "Blanc": [
+      "/rendus/photos/crochets-muraux-blanc-packshot.webp",
+      "/rendus/photos/crochets-muraux-blanc-bureau.webp"
+    ],
+    "Noir": [
+      "/rendus/photos/crochets-muraux-noir-packshot.webp",
+      "/rendus/photos/crochets-muraux-noir-bureau.webp"
+    ],
+    "Gris": [
+      "/rendus/photos/crochets-muraux-gris-packshot.webp",
+      "/rendus/photos/crochets-muraux-gris-bureau.webp"
+    ]
+  },
+  "clips-garnissage": {
+    "Noir": [
+      "/rendus/photos/clips-garnissage-noir-packshot.webp",
+      "/rendus/photos/clips-garnissage-noir-bureau.webp"
+    ],
+    "Gris": [
+      "/rendus/photos/clips-garnissage-gris-packshot.webp",
+      "/rendus/photos/clips-garnissage-gris-bureau.webp"
+    ]
+  },
+  "passe-cables": {
+    "Noir": [
+      "/rendus/photos/passe-cables-noir-packshot.webp",
+      "/rendus/photos/passe-cables-noir-bureau.webp"
+    ],
+    "Blanc": [
+      "/rendus/photos/passe-cables-blanc-packshot.webp",
+      "/rendus/photos/passe-cables-blanc-bureau.webp"
+    ]
+  },
+  "support-telephone-grille": {
+    "Noir": [
+      "/rendus/photos/support-telephone-grille-noir-packshot.webp",
+      "/rendus/photos/support-telephone-grille-noir-bureau.webp"
+    ],
+    "Blanc": [
+      "/rendus/photos/support-telephone-grille-blanc-packshot.webp",
+      "/rendus/photos/support-telephone-grille-blanc-bureau.webp"
+    ],
+    "Gris": [
+      "/rendus/photos/support-telephone-grille-gris-packshot.webp",
+      "/rendus/photos/support-telephone-grille-gris-bureau.webp"
+    ]
+  },
+  "cache-crochet-remorquage": {
+    "": [
+      "/rendus/photos/cache-crochet-remorquage-standard-packshot.webp",
+      "/rendus/photos/cache-crochet-remorquage-standard-bureau.webp"
+    ]
+  },
+  "pieces-detachees": {
+    "": [
+      "/rendus/photos/pieces-detachees-standard-packshot.webp",
+      "/rendus/photos/pieces-detachees-standard-bureau.webp"
+    ]
+  }
+}
