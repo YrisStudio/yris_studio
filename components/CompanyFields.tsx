@@ -67,15 +67,11 @@ export function CompanyFields({
         <input id="company" name="company" defaultValue={initial?.company} autoComplete="organization" maxLength={120} placeholder="Raison sociale" className={field} {...a11y("company")} />
         {err("company")}
       </div>
-      <div>
+      {/* Pas de n° de TVA du client : Yris est en franchise de TVA (art. 293 B du CGI), il ne figure pas sur ses factures. */}
+      <div className="sm:col-span-2">
         <label htmlFor="siret" className={label}>SIRET {optional}</label>
         <input id="siret" name="siret" defaultValue={initial?.siret} inputMode="numeric" maxLength={20} placeholder="14 chiffres" className={field} {...a11y("siret")} />
         {err("siret")}
-      </div>
-      <div>
-        <label htmlFor="vat" className={label}>N° de TVA {optional}</label>
-        <input id="vat" name="vat" defaultValue={initial?.vat} maxLength={20} placeholder="FR…" className={field} {...a11y("vat")} />
-        {err("vat")}
       </div>
     </div>
   );
