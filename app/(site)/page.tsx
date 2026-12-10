@@ -81,32 +81,32 @@ export default async function Home() {
             <h2 className="text-3xl font-medium tracking-tight sm:text-4xl">Nos rayons</h2>
             <TextLink href="/boutique">Toute la boutique</TextLink>
           </div>
-          {/* 6 rayons + la tuile Entreprises : 2 colonnes (téléphone), 4, puis 7 sur une ligne. */}
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          {/* 7 rayons + la tuile Entreprises : grandes cases, 2 par ligne sur téléphone, 4 par ligne ensuite. */}
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {shopCategories.map((c) => {
               const Icon = categoryIcons[c.id];
               return (
                 <Link
                   key={c.id}
                   href={shopHref(c.id)}
-                  className="group rounded-2xl border border-line bg-panel-2 p-4 transition hover:-translate-y-0.5 hover:border-accent"
+                  className="group flex min-h-40 flex-col rounded-2xl border border-line bg-panel-2 p-5 transition sm:min-h-48 sm:p-6 hover:-translate-y-0.5 hover:border-accent"
                 >
-                  <Icon size={22} className="text-accent transition-transform group-hover:scale-110" aria-hidden />
-                  <p className="mt-3 font-medium tracking-tight">{c.label}</p>
-                  <p className="mt-1 text-[12.5px] leading-snug text-muted">{c.subs.slice(0, 2).map((x) => x.label).join(", ")}…</p>
+                  <Icon size={30} strokeWidth={1.6} className="text-accent transition-transform group-hover:scale-110" aria-hidden />
+                  <p className="mt-auto pt-6 text-lg font-medium tracking-tight sm:text-xl">{c.label}</p>
+                  <p className="mt-1 text-[13px] leading-snug text-muted sm:text-sm">{c.text}</p>
                 </Link>
               );
             })}
             <Link
               href="/entreprises"
-              className="group flex flex-col rounded-2xl bg-[#0b0b0a] p-4 text-white transition hover:-translate-y-0.5 hover:ring-2 hover:ring-accent"
+              className="group flex min-h-40 flex-col rounded-2xl bg-[#0b0b0a] p-5 text-white sm:min-h-48 sm:p-6 transition hover:-translate-y-0.5 hover:ring-2 hover:ring-accent"
             >
-              <Building2 size={22} className="text-accent transition-transform group-hover:scale-110" aria-hidden />
-              <p className="mt-3 flex items-center gap-1.5 font-medium tracking-tight">
+              <Building2 size={30} strokeWidth={1.6} className="text-accent transition-transform group-hover:scale-110" aria-hidden />
+              <p className="mt-auto flex items-center gap-1.5 pt-6 text-lg font-medium tracking-tight sm:text-xl">
                 Entreprises
-                <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+                <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
               </p>
-              <p className="mt-1 text-[12.5px] leading-snug text-white/60">Prototypes, séries, objets à votre logo…</p>
+              <p className="mt-1 text-[13px] leading-snug text-white/60 sm:text-sm">Prototypes, séries, objets à votre logo.</p>
             </Link>
           </div>
 
