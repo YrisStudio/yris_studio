@@ -7,7 +7,7 @@ import type { Category, Product } from "@/lib/site";
 
 export const PHOTO_BUCKET = "produits";
 export const photoUrl = (path: string) =>
-  path.startsWith("http") ? path : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${PHOTO_BUCKET}/${path}`;
+  path.startsWith("http") || path.startsWith("/") ? path : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${PHOTO_BUCKET}/${path}`;
 
 export type ProductRow = {
   id: string;

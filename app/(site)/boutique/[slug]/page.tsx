@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Clock, Truck } from "lucide-react";
+import { ChevronLeft, Clock, Sparkles, Truck } from "lucide-react";
 import BuyBox from "./BuyBox";
 import Gallery from "./Gallery";
 import { ProductColorProvider } from "./ProductColor";
@@ -106,6 +106,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             {product.text && <p className="mt-4 text-[15px] leading-relaxed text-fg/80">{product.text}</p>}
 
             <BuyBox slug={product.slug} name={product.name} priceCents={product.priceCents} />
+
+            {/* Articles de la collection « personnalisable » : texte, logo, couleurs à la demande. */}
+            {product.collections.includes("personnalisable") && (
+              <Link
+                href={`/demande?type=sur-mesure&article=${product.slug}&perso=${encodeURIComponent(`${product.name} personnalisé — texte, logo, couleurs : `)}`}
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-line-strong px-5 py-3 text-sm font-medium transition hover:border-accent"
+              >
+                <Sparkles size={15} className="text-accent" aria-hidden />
+                Personnaliser
+              </Link>
+            )}
 
             <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
               {facts.map((f) => (

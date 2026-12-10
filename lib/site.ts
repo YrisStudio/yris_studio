@@ -170,6 +170,7 @@ export const shopCategories = [
       { slug: "prenoms", label: "Prénoms encadrés" },
       { slug: "organisateurs", label: "Organisateurs" },
       { slug: "supports", label: "Supports (casque, écran…)" },
+      { slug: "cartes", label: "Cartes à message" },
     ],
   },
   {
@@ -181,6 +182,14 @@ export const shopCategories = [
       { slug: "rangement", label: "Rangement" },
       { slug: "cuisine", label: "Cuisine" },
       { slug: "salle-de-bain", label: "Salle de bain" },
+    ],
+  },
+  {
+    id: "Art",
+    label: "Art",
+    text: "Bustes, sculptures et pièces décoratives.",
+    subs: [
+      { slug: "sculptures", label: "Bustes & sculptures" },
     ],
   },
   {

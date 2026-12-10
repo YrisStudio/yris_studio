@@ -82,7 +82,7 @@ export default async function Home() {
             <TextLink href="/boutique">Toute la boutique</TextLink>
           </div>
           {/* 6 rayons + la tuile Entreprises : 2 colonnes (téléphone), 4, puis 7 sur une ligne. */}
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
             {shopCategories.map((c) => {
               const Icon = categoryIcons[c.id];
               return (
@@ -99,7 +99,7 @@ export default async function Home() {
             })}
             <Link
               href="/entreprises"
-              className="group col-span-2 flex flex-col rounded-2xl bg-[#0b0b0a] p-4 text-white transition hover:-translate-y-0.5 hover:ring-2 hover:ring-accent lg:col-span-1"
+              className="group flex flex-col rounded-2xl bg-[#0b0b0a] p-4 text-white transition hover:-translate-y-0.5 hover:ring-2 hover:ring-accent"
             >
               <Building2 size={22} className="text-accent transition-transform group-hover:scale-110" aria-hidden />
               <p className="mt-3 flex items-center gap-1.5 font-medium tracking-tight">
