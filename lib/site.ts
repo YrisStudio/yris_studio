@@ -234,7 +234,8 @@ export const subcategoryLabel = (c: Category, sub: string) =>
   (shopCategories.find((x) => x.id === c)?.subs as readonly { slug: string; label: string }[] | undefined)?.find((s) => s.slug === sub)?.label ?? "";
 // Lien vers un rayon (et un sous-rayon) de la boutique.
 export const shopHref = (c?: Category | null, sub?: string | null) => {
-  if (c === "Airsoft" && !sub) return "/airsoft";
+  // L'airsoft a sa propre vitrine : ses liens y restent, sans passer par la boutique générale.
+  if (c === "Airsoft") return "/airsoft";
   const q = new URLSearchParams({ ...(c ? { categorie: categorySlug(c) } : {}), ...(c && sub ? { sous: sub } : {}) }).toString();
   return `/boutique${q ? `?${q}` : ""}`;
 };

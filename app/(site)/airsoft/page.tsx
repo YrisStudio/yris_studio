@@ -5,7 +5,7 @@ import { ProductCard } from "@/components/sections";
 import { Container } from "@/components/ui";
 import { tactical } from "@/lib/fonts";
 import { getProducts } from "@/lib/products";
-import { shopCategories, shopHref } from "@/lib/site";
+import { shopCategories } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Airsoft",
@@ -18,6 +18,13 @@ export const revalidate = 300;
 
 const airsoft = shopCategories.find((c) => c.id === "Airsoft")!;
 const subIcons = { holsters: Shield, "porte-chargeurs": Crosshair, equipement: Wrench, equipe: Users } as const;
+// Ce que couvre chaque catégorie : présentation seulement, les articles sont listés plus bas.
+const subTexts = {
+  holsters: "Compatibles Glock 17, 18, 19 et USP. Ceinture ou Molle, droitier ou gaucher.",
+  "porte-chargeurs": "Simples ou doubles, pour chargeurs Glock et USP.",
+  equipement: "Clips Molle, porte-lampe, porte-radio, petits accessoires de terrain.",
+  equipe: "Nom d'équipe, indicatif ou logo, coloris assortis pour tout le groupe.",
+} as const;
 
 export default async function AirsoftPage() {
   const products = (await getProducts()).filter((p) => p.category === "Airsoft");
@@ -78,17 +85,14 @@ export default async function AirsoftPage() {
             {airsoft.subs.map((s, i) => {
               const Icon = subIcons[s.slug];
               return (
-                <Link
-                  key={s.slug}
-                  href={shopHref("Airsoft", s.slug)}
-                  className="group flex min-h-40 flex-col rounded-md border border-line bg-panel-2 p-5 transition hover:-translate-y-0.5 hover:border-accent sm:min-h-48 sm:p-6"
-                >
+                <div key={s.slug} className="flex min-h-40 flex-col rounded-md border border-line bg-panel-2 p-5 sm:min-h-48 sm:p-6">
                   <div className="flex items-start justify-between">
                     <Icon size={28} strokeWidth={1.5} className="text-accent" aria-hidden />
                     <span className="font-mono text-[10.5px] text-muted">0{i + 1}</span>
                   </div>
                   <h3 className="mt-auto pt-6 text-xl sm:text-2xl">{s.label}</h3>
-                </Link>
+                  <p className="mt-1 text-[13px] leading-snug text-muted sm:text-sm">{subTexts[s.slug]}</p>
+                </div>
               );
             })}
           </div>
