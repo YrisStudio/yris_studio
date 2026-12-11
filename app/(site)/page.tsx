@@ -81,9 +81,9 @@ export default async function Home() {
             <h2 className="text-3xl font-medium tracking-tight sm:text-4xl">Nos rayons</h2>
             <TextLink href="/boutique">Toute la boutique</TextLink>
           </div>
-          {/* 7 rayons + la tuile Entreprises : grandes cases, 2 par ligne sur téléphone, 4 par ligne ensuite. */}
+          {/* 7 rayons (l'Airsoft a sa bannière dessous) + la tuile Entreprises : grandes cases, 2 par ligne sur téléphone, 4 par ligne ensuite. */}
           <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {shopCategories.map((c) => {
+            {shopCategories.filter((c) => c.id !== "Airsoft").map((c) => {
               const Icon = categoryIcons[c.id];
               return (
                 <Link
@@ -109,6 +109,24 @@ export default async function Home() {
               <p className="mt-1 text-[13px] leading-snug text-white/60 sm:text-sm">Prototypes, séries, objets à votre logo.</p>
             </Link>
           </div>
+
+          {/* Univers Airsoft : bannière pleine largeur vers sa vitrine au style militaire. */}
+          <Link
+            href="/airsoft"
+            className="group relative isolate mt-3 flex min-h-44 items-end overflow-hidden rounded-2xl border border-line bg-[#0c0e0a] p-6 text-[#ecebe2] sm:mt-4 sm:min-h-56 sm:p-8"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- photo libre de droit */}
+            <img src="/airsoft/hero.webp" alt="" className="absolute inset-0 -z-20 size-full object-cover object-[50%_35%] transition duration-500 group-hover:scale-[1.03]" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0c0e0a] via-[#0c0e0a]/80 to-transparent" />
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#9aab63]">Nouveau · Univers airsoft</p>
+              <p className="mt-2 text-3xl font-semibold uppercase leading-none tracking-tight sm:text-4xl">Équipé pour le terrain.</p>
+              <p className="mt-2 flex items-center gap-1.5 text-sm text-[#ecebe2]/75">
+                Holsters Glock &amp; USP, porte-chargeurs, équipement
+                <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </p>
+            </div>
+          </Link>
 
           <div className="mt-14 flex flex-wrap items-end justify-between gap-4">
             <h2 className="text-3xl font-medium tracking-tight sm:text-4xl">À la une</h2>

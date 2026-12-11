@@ -8,6 +8,7 @@ import { ProductColorProvider } from "./ProductColor";
 import { ProductCard } from "@/components/sections";
 import { Container, Mono } from "@/components/ui";
 import { getProduct, getProducts } from "@/lib/products";
+import { tactical } from "@/lib/fonts";
 import { categoryLabel, formatPrice, shopHref, site, subcategoryLabel } from "@/lib/site";
 
 // Fiches préparées à l'avance pour chaque article, rafraîchies toutes les 5 minutes et dès
@@ -69,7 +70,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   };
 
   return (
-    <div className="theme-light">
+    // Article airsoft : style sombre militaire de l'univers airsoft.
+    <div className={product.category === "Airsoft" ? `theme-airsoft ${tactical.variable}` : "theme-light"}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <Container className="pb-24 pt-8 sm:pt-12">
         <nav aria-label="Fil d'Ariane" className="mb-6 flex items-center gap-1 text-sm text-muted">

@@ -1,4 +1,4 @@
-import { Box, Car, KeyRound, PartyPopper, Clock, FileBox, House, Layers, LampDesk, Package, Euro, Wrench, Palette, type LucideIcon } from "lucide-react";
+import { Box, Car, KeyRound, PartyPopper, Clock, FileBox, House, Layers, LampDesk, Package, Euro, Wrench, Palette, Crosshair, type LucideIcon } from "lucide-react";
 import { Mono } from "@/components/ui";
 import { type Category } from "@/lib/site";
 
@@ -240,6 +240,7 @@ export const categoryIcons: Record<Category, LucideIcon> = {
   Bureau: LampDesk,
   Pratique: Wrench,
   Art: Palette,
+  Airsoft: Crosshair,
 };
 
 export function CategoryGlyph({ category, className = "" }: { category: Category; className?: string }) {

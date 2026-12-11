@@ -7,6 +7,8 @@ const swatches: [RegExp, string][] = [
   [/rouge/i, "#d62828"],
   [/orange/i, "#f77f00"],
   [/jaune/i, "#f4c430"],
+  [/olive|ranger/i, "#5b6236"],
+  [/coyote|sable|tan\b/i, "#a8865b"],
   [/vert/i, "#22a04b"],
   [/bleu/i, "#2563eb"],
   [/violet|mauve/i, "#7c3aed"],

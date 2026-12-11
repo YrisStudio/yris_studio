@@ -193,6 +193,17 @@ export const shopCategories = [
     ],
   },
   {
+    id: "Airsoft",
+    label: "Airsoft",
+    text: "Holsters, porte-chargeurs et équipement de terrain.",
+    subs: [
+      { slug: "holsters", label: "Holsters" },
+      { slug: "porte-chargeurs", label: "Porte-chargeurs" },
+      { slug: "equipement", label: "Équipement" },
+      { slug: "equipe", label: "Sur mesure équipe" },
+    ],
+  },
+  {
     id: "Auto",
     label: "Auto",
     text: "Accessoires et petites pièces pour votre voiture.",
@@ -223,6 +234,7 @@ export const subcategoryLabel = (c: Category, sub: string) =>
   (shopCategories.find((x) => x.id === c)?.subs as readonly { slug: string; label: string }[] | undefined)?.find((s) => s.slug === sub)?.label ?? "";
 // Lien vers un rayon (et un sous-rayon) de la boutique.
 export const shopHref = (c?: Category | null, sub?: string | null) => {
+  if (c === "Airsoft" && !sub) return "/airsoft";
   const q = new URLSearchParams({ ...(c ? { categorie: categorySlug(c) } : {}), ...(c && sub ? { sous: sub } : {}) }).toString();
   return `/boutique${q ? `?${q}` : ""}`;
 };

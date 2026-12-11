@@ -369,3 +369,32 @@ button:disabled {
     print-color-adjust: exact;
   }
 }
+
+/* Univers Airsoft (/airsoft, rayon Airsoft, fiches airsoft) : sombre, vert olive, blanc cassé, coyote.
+   Coins presque carrés, titres en majuscules dans une police condensée. */
+.theme-airsoft {
+  --color-bg: #0c0e0a;
+  --color-panel: #13160f;
+  --color-panel-2: #181c13;
+  --color-line: rgb(196 204 168 / 0.1);
+  --color-line-strong: rgb(196 204 168 / 0.2);
+  --color-fg: #ecebe2;
+  --color-muted: #949883;
+  --color-accent: #9aab63;
+  --color-accent-2: #c2a878;
+  --color-on-accent: #0c0e0a;
+  --grid-line: rgb(196 204 168 / 0.045);
+  --spot: rgb(154 171 99 / 0.14);
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+  color-scheme: dark;
+}
+.theme-airsoft :is(.rounded-2xl, .rounded-xl, .rounded-lg, .rounded-md) {
+  border-radius: 3px;
+}
+.theme-airsoft :is(h1, h2, h3) {
+  font-family: var(--font-tactical, inherit);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  font-weight: 600;
+}

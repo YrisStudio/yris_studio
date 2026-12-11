@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { tactical } from "@/lib/fonts";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { categoryIcons } from "@/components/Art";
@@ -226,7 +227,8 @@ export function ShopBrowser({
   );
 
   return (
-    <>
+    // Rayon Airsoft : la boutique prend le style sombre militaire de l'univers airsoft.
+    <div className={cat?.id === "Airsoft" ? `theme-airsoft ${tactical.variable}` : undefined}>
       {/* Barre de recherche et de tri, collée en haut pendant le défilement. */}
       <div className="sticky top-16 z-30 border-b border-line bg-bg/90 backdrop-blur-xl">
         <Container className="flex items-center gap-2 py-3">
@@ -423,6 +425,6 @@ export function ShopBrowser({
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
