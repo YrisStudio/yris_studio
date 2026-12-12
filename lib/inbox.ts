@@ -84,3 +84,24 @@ export function buildThreads(messages: InboxMessage[]): InboxThread[] {
     })
     .sort((a, b) => b.last.received_at.localeCompare(a.last.received_at));
 }
+
+// Rangement automatique d'après l'objet : les mails envoyés par le site ont toujours le même début.
+export const inboxCategories = [
+  { id: "commandes", label: "Commandes" },
+  { id: "demandes", label: "Demandes" },
+  { id: "messages", label: "Messages" },
+  { id: "sav", label: "SAV" },
+] as const;
+export type InboxCategory = (typeof inboxCategories)[number]["id"];
+
+export function inboxCategory(subject: string): InboxCategory {
+  const s = subject.replace(/^\s*\[pro\]\s*/i, "");
+  if (/^(commande payée|commande boutique|commander un article)\b/i.test(s)) return "commandes";
+  if (/^(demander une pièce|proposer un projet)\b/i.test(s)) return "demandes";
+  if (/^signalement\b/i.test(s)) return "sav";
+  return "messages";
+}
+
+// Pied de page ajouté par le groupe Google contact@ : inutile à l'écran.
+export const stripGroupFooter = (text: string) =>
+  text.replace(/\n*\s*-*\s*\n*To unsubscribe from this group[\s\S]*$/i, "").replace(/\n*You received this message because you are subscribed[\s\S]*$/i, "").trim();

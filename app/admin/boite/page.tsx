@@ -4,7 +4,7 @@ import PageHeader from "../PageHeader";
 import ThreadView from "./ThreadView";
 import { getTeam, requireAdmin } from "@/lib/admin";
 import { emailEnabled } from "@/lib/email";
-import { buildThreads, inboxStatusMeta, type InboxStatus } from "@/lib/inbox";
+import { buildThreads, inboxCategories, inboxCategory, inboxStatusMeta, stripGroupFooter, type InboxCategory, type InboxStatus } from "@/lib/inbox";
 import { getInboxMessages, syncInbox } from "@/lib/inbox-server";
 import { getAllOrders } from "@/lib/orders";
 import { getComm } from "@/lib/settings";
@@ -20,29 +20,29 @@ const when = (iso: string) => {
   return dayKey(d) === dayKey(new Date()) ? timeFmt.format(d) : shortDate.format(d);
 };
 
-const filters = [
-  { id: "ouverts", label: "À traiter" },
-  { id: "tous", label: "Tous" },
-  { id: "traites", label: "Traités" },
-] as const;
-
-export default async function InboxPage({ searchParams }: { searchParams: Promise<{ c?: string; f?: string }> }) {
+export default async function InboxPage({ searchParams }: { searchParams: Promise<{ c?: string; t?: string; v?: string }> }) {
   await requireAdmin();
-  const { c, f } = await searchParams;
-  const filter = filters.some((x) => x.id === f) ? (f as (typeof filters)[number]["id"]) : "ouverts";
+  const { c, t, v } = await searchParams;
+  const tab: InboxCategory | "tout" = inboxCategories.some((x) => x.id === t) ? (t as InboxCategory) : "tout";
+  const done = v === "traites";
 
   // À chaque ouverture : on va chercher chez Resend les mails arrivés depuis la dernière fois.
   const sync = await syncInbox();
   const [messages, team, comm, orders] = await Promise.all([getInboxMessages(), getTeam(), getComm(), getAllOrders()]);
-  const threads = buildThreads(messages);
-  const open = threads.filter((t) => t.status !== "traité");
-  const shown = filter === "tous" ? threads : filter === "traites" ? threads.filter((t) => t.status === "traité") : open;
+  const threads = buildThreads(messages).map((th) => ({ ...th, category: inboxCategory(th.subject) }));
+  const open = threads.filter((th) => th.status !== "traité");
+  const inTab = threads.filter((th) => tab === "tout" || th.category === tab);
+  const shown = inTab.filter((th) => (th.status === "traité") === done);
+  const doneCount = inTab.filter((th) => th.status === "traité").length;
+  const openIn = (id: InboxCategory | "tout") => open.filter((th) => id === "tout" || th.category === id).length;
+  const tabs = [{ id: "tout" as const, label: "Tout" }, ...inboxCategories];
   const current = c ? threads.find((t) => t.key === c) : undefined;
   const currentMessages = current ? messages.filter((m) => m.thread_key === current.key).sort((a, b) => a.received_at.localeCompare(b.received_at)) : [];
   // Formulaire du site (« Commande boutique #A1B2C3D4 ») : lien direct vers la commande.
   const ref = current?.subject.match(/#([0-9A-F]{8})/i)?.[1]?.toLowerCase();
   const linkedOrder = ref ? orders.find((o) => o.id.startsWith(ref)) : undefined;
-  const href = (key?: string, fil = filter) => `/admin/boite?${new URLSearchParams({ ...(fil !== "ouverts" ? { f: fil } : {}), ...(key ? { c: key } : {}) })}`;
+  const href = (key?: string, to: string = tab, showDone = done) =>
+    `/admin/boite?${new URLSearchParams({ ...(to !== "tout" ? { t: to } : {}), ...(showDone ? { v: "traites" } : {}), ...(key ? { c: key } : {}) })}`;
 
   return (
     <div>
@@ -61,30 +61,38 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* Liste des conversations (cachée sur téléphone quand une conversation est ouverte) */}
         <section className={`rounded-lg border border-line bg-panel ${current ? "hidden lg:block" : ""}`}>
-          <nav className="flex gap-1 border-b border-line p-1.5 text-[12.5px]" aria-label="Filtrer">
-            {filters.map((x) => (
-              <Link
-                key={x.id}
-                href={href(undefined, x.id)}
-                aria-current={filter === x.id ? "page" : undefined}
-                className={`rounded px-2.5 py-1 ${filter === x.id ? "bg-fg/10 text-fg" : "text-muted hover:text-fg"}`}
-              >
-                {x.label}
-                {x.id === "ouverts" && open.length > 0 && <span className="ml-1.5 font-mono text-[11px] text-muted">{open.length}</span>}
-              </Link>
-            ))}
+          <nav className="flex gap-1 overflow-x-auto border-b border-line p-1.5 text-[12.5px] [scrollbar-width:none]" aria-label="Catégories">
+            {tabs.map((x) => {
+              const n = openIn(x.id);
+              return (
+                <Link
+                  key={x.id}
+                  href={href(undefined, x.id, false)}
+                  aria-current={tab === x.id ? "page" : undefined}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 ${tab === x.id ? "bg-fg/10 text-fg" : "text-muted hover:text-fg"}`}
+                >
+                  {x.label}
+                  {n > 0 && <span className="rounded bg-accent/15 px-1 font-mono text-[10.5px] text-accent">{n}</span>}
+                </Link>
+              );
+            })}
           </nav>
+          {done && (
+            <Link href={href(undefined, tab, false)} className="flex items-center gap-1 border-b border-line px-3.5 py-2 text-[12px] text-muted hover:text-fg">
+              <ArrowLeft size={12} aria-hidden /> Retour à traiter · conversations traitées
+            </Link>
+          )}
           {shown.length === 0 ? (
             <div className="grid place-items-center gap-2 px-4 py-12 text-center text-[13px] text-muted">
               <Inbox size={22} aria-hidden />
-              {filter === "ouverts" ? "Rien à traiter, tout est à jour." : "Aucune conversation."}
+              {done ? "Aucune conversation traitée." : "Rien à traiter ici, tout est à jour."}
             </div>
           ) : (
             <ul className="divide-y divide-line">
               {shown.map((t) => {
                 const active = current?.key === t.key;
                 const meta = inboxStatusMeta[t.status as InboxStatus];
-                const preview = (t.last.text_body ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+                const preview = stripGroupFooter(t.last.text_body ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
                 return (
                   <li key={t.key}>
                     <Link href={href(t.key)} aria-current={active ? "true" : undefined} className={`block px-3.5 py-2.5 ${active ? "bg-fg/[0.06]" : "hover:bg-fg/[0.03]"}`}>
@@ -93,6 +101,9 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                         <span className={`min-w-0 flex-1 truncate text-[13px] ${t.unanswered && t.status !== "traité" ? "font-semibold" : ""}`}>
                           {t.contactName || t.contactEmail}
                         </span>
+                        {tab === "tout" && (
+                          <span className="shrink-0 rounded bg-fg/[0.06] px-1.5 py-px text-[10.5px] text-muted">{inboxCategories.find((x) => x.id === t.category)!.label}</span>
+                        )}
                         <span className="shrink-0 font-mono text-[11px] text-muted">{when(t.last.received_at)}</span>
                       </div>
                       <p className="mt-0.5 truncate pl-4 text-[12.5px] text-fg/85">
@@ -110,6 +121,11 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                 );
               })}
             </ul>
+          )}
+          {!done && doneCount > 0 && (
+            <Link href={href(undefined, tab, true)} className="block border-t border-line px-3.5 py-2.5 text-center text-[12px] text-muted hover:text-fg">
+              Voir les {doneCount} conversation(s) traitée(s)
+            </Link>
           )}
         </section>
 

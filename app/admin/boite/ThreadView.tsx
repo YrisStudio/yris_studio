@@ -5,7 +5,7 @@ import Link from "next/link";
 import { LoaderCircle, Paperclip, Send, UserRound } from "lucide-react";
 import { assignThread, replyThread, setThreadStatus } from "./actions";
 import { clientKey } from "@/lib/clients";
-import { inboxStatuses, inboxStatusMeta, type InboxMessage, type InboxThread } from "@/lib/inbox";
+import { inboxStatuses, inboxStatusMeta, stripGroupFooter, type InboxMessage, type InboxThread } from "@/lib/inbox";
 
 const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" });
 const select =
@@ -20,7 +20,7 @@ function splitQuote(text: string) {
 
 function Message({ m }: { m: InboxMessage }) {
   const [showHtml, setShowHtml] = useState(false);
-  const { body, quote } = splitQuote(m.text_body ?? "");
+  const { body, quote } = splitQuote(stripGroupFooter(m.text_body ?? ""));
   const out = m.direction === "out";
   return (
     <article className={`rounded-lg border p-3.5 ${out ? "border-accent/25 bg-accent/[0.04]" : "border-line bg-panel"}`}>
