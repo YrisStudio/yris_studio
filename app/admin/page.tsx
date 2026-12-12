@@ -1,7 +1,9 @@
 import Link from "next/link";
 import {
-  AlertTriangle,
   CalendarClock,
+  ArrowDownRight,
+  ArrowUpRight,
+  CheckCircle2,
   CheckSquare,
   Cylinder,
   FileText,
@@ -11,20 +13,17 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import ActivityGrid from "./_dashboard/ActivityGrid";
-import GoalCard from "./_dashboard/GoalCard";
-import KeyFigures from "./_dashboard/KeyFigures";
 import RevenueChart from "./_dashboard/RevenueChart";
 import { getStatsResetAt, requireAdmin } from "@/lib/admin";
 import { formatHours, hoursUntilMaintenance, planPrinter } from "@/lib/atelier";
 import { getPrintJobs, getPrinters } from "@/lib/atelier-server";
 import { sanitizeFinance, urssafPeriods } from "@/lib/finance";
-import { activityGrid, change, monthlyRevenue, monthProjection, paidOrders, periodRange, periodStats, type Period } from "@/lib/dashboard";
+import { change, monthlyRevenue, paidOrders, periodRange, periodStats } from "@/lib/dashboard";
 import { getAllOrders, isLate, type OrderEvent } from "@/lib/orders";
 import { eventLabel } from "@/lib/orders-meta";
 import { isLow } from "@/lib/stock";
 import { getConsumables, getStock } from "@/lib/stock-server";
-import { orderRef } from "@/lib/site";
+import { formatPrice, orderRef } from "@/lib/site";
 import { createClient, getUser } from "@/lib/supabase/server";
 
 export const metadata = { title: "Tableau de bord" };
@@ -47,7 +46,7 @@ export default async function AdminHome() {
   await requireAdmin();
   const supabase = await createClient();
   const now = new Date();
-  const [user, orders, resetAt, printers, jobs, spools, consumables, reportsRes, todosRes, goalRes, eventsRes] = await Promise.all([
+  const [user, orders, resetAt, printers, jobs, spools, consumables, reportsRes, todosRes, eventsRes] = await Promise.all([
     getUser(),
     getAllOrders(),
     getStatsResetAt(),
@@ -57,29 +56,20 @@ export default async function AdminHome() {
     getConsumables(),
     supabase.from("reports").select("id", { count: "exact", head: true }).eq("status", "nouveau"),
     supabase.from("admin_todos").select("id", { count: "exact", head: true }).eq("done", false).eq("priority", 1),
-    supabase.from("admin_settings").select("value").eq("key", "monthly_goal_cents").maybeSingle(),
-    supabase.from("order_events").select("*").order("created_at", { ascending: false }).limit(8),
+    supabase.from("order_events").select("*").order("created_at", { ascending: false }).limit(5),
   ]);
 
-  // Chiffres par période, comparés à la même durée sur la période précédente.
+  // Le mois en cours, comparé au mois dernier à la même date.
   const paid = paidOrders(orders, resetAt);
-  const periods = (["jour", "semaine", "mois", "année"] as Period[]).map((p) => {
-    const r = periodRange(p, now);
-    const cur = periodStats(orders, paid, r.start, r.end);
-    const prev = periodStats(orders, paid, r.prevStart, r.prevEnd);
-    return {
-      period: p,
-      cur,
-      prev,
-      revenueChange: change(cur.revenue, prev.revenue),
-      ordersChange: change(cur.newOrders, prev.newOrders),
-      averageChange: change(cur.average, prev.average),
-    };
-  });
-  const month = periods.find((p) => p.period === "mois")!;
-  const goal = typeof goalRes.data?.value === "number" ? goalRes.data.value : 0;
-  const projection = monthProjection(month.cur.revenue, now);
+  const r = periodRange("mois", now);
+  const cur = periodStats(orders, paid, r.start, r.end);
+  const prev = periodStats(orders, paid, r.prevStart, r.prevEnd);
   const pipeline = orders.filter((o) => o.status !== "terminée" && o.status !== "annulée").reduce((n, o) => n + (o.final_cents ?? o.estimated_cents ?? 0), 0);
+  const figures = [
+    { label: "Ventes du mois", value: formatPrice(cur.revenue), change: change(cur.revenue, prev.revenue) },
+    { label: "Nouvelles commandes", value: String(cur.newOrders), change: change(cur.newOrders, prev.newOrders) },
+    { label: "En cours", value: formatPrice(pipeline), change: null },
+  ];
 
   // À faire aujourd'hui.
   const running = jobs.active.filter((j) => j.status === "en cours");
@@ -134,83 +124,90 @@ export default async function AdminHome() {
   const hour = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: "Europe/Paris" }).format(now));
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-[960px] space-y-6">
       <div>
         <h1 className="text-xl font-semibold tracking-tight sm:text-[22px]">
           {hour < 18 ? "Bonjour" : "Bonsoir"}
           {firstName && ` ${firstName.charAt(0).toUpperCase()}${firstName.slice(1)}`}
         </h1>
-        <p className="mt-0.5 text-[13px] text-muted first-letter:uppercase">
-          {dayFmt.format(now)} ·{" "}
-          {attention.length ? `${attention.reduce((n, t) => n + t.value, 0)} point(s) demandent ton attention` : "rien d'urgent, tout roule"}
-        </p>
+        <p className="mt-0.5 text-[13px] text-muted first-letter:uppercase">{dayFmt.format(now)}</p>
       </div>
 
-      {/* À faire aujourd'hui */}
-      <section aria-label="Aujourd'hui" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {todo.map((t) => (
-          <Link
-            key={t.label}
-            href={t.href}
-            className={`group rounded-lg border bg-panel px-3 py-2.5 transition hover:border-line-strong ${
-              t.value > 0 && t.tone === "alert" ? "border-red-400/30" : t.value > 0 && t.tone === "warn" ? "border-amber-400/30" : "border-line"
-            }`}
-          >
-            <div className="flex items-center gap-1.5 text-[11.5px] text-muted">
-              <t.icon size={13} aria-hidden />
-              {t.label}
-            </div>
-            <p className={`mt-1 font-mono text-[20px] leading-none ${t.value === 0 ? "text-muted/60" : t.tone === "alert" ? "text-red-300" : t.tone === "warn" ? "text-amber-300" : ""}`}>
-              {t.value}
-            </p>
-            <p className="mt-1 truncate text-[11px] text-muted">{t.note}</p>
-          </Link>
+      {/* À faire : seulement ce qui demande une action */}
+      {attention.length ? (
+        <section aria-label="À faire" className="overflow-hidden rounded-xl border border-line bg-panel">
+          <h2 className="border-b border-line px-4 py-2.5 text-[13px] font-medium">À faire</h2>
+          <ul className="divide-y divide-line">
+            {attention.map((t) => (
+              <li key={t.label}>
+                <Link href={t.href} className="flex items-center gap-3 px-4 py-3 transition hover:bg-fg/[0.03]">
+                  <span
+                    className={`grid size-8 shrink-0 place-items-center rounded-lg ${
+                      t.tone === "alert" ? "bg-red-400/10 text-red-300" : t.tone === "warn" ? "bg-amber-400/10 text-amber-300" : "bg-fg/[0.06] text-fg/80"
+                    }`}
+                  >
+                    <t.icon size={15} aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13.5px]">{t.label}</span>
+                    <span className="block truncate text-[12px] text-muted">{t.note}</span>
+                  </span>
+                  <span className="font-mono text-[17px] tabular-nums">{t.value}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <p className="flex items-center gap-2.5 rounded-xl border border-line bg-panel px-4 py-3.5 text-[13.5px]">
+          <CheckCircle2 size={17} className="text-accent" aria-hidden />
+          Rien d&apos;urgent, tout roule.
+        </p>
+      )}
+
+      {/* Trois chiffres du mois */}
+      <section aria-label="Ce mois-ci" className="grid grid-cols-3 gap-2 sm:gap-3">
+        {figures.map((f) => (
+          <div key={f.label} className="rounded-xl border border-line bg-panel px-3 py-3 sm:px-4">
+            <p className="truncate text-[11.5px] text-muted">{f.label}</p>
+            <p className="mt-1.5 truncate font-mono text-[18px] leading-none sm:text-[22px]">{f.value}</p>
+            {f.change !== null && (
+              <p className={`mt-1.5 flex items-center gap-0.5 font-mono text-[11px] ${f.change > 0 ? "text-accent" : f.change < 0 ? "text-red-300" : "text-muted"}`}>
+                {f.change > 0 ? <ArrowUpRight size={11} aria-hidden /> : f.change < 0 ? <ArrowDownRight size={11} aria-hidden /> : null}
+                {f.change > 0 ? "+" : ""}
+                {f.change} % <span className="hidden font-sans text-muted sm:inline">vs mois dernier</span>
+              </p>
+            )}
+          </div>
         ))}
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-4">
-          <KeyFigures periods={periods} pipeline={pipeline} resetAt={resetAt?.toISOString() ?? null} />
-          <RevenueChart data={monthlyRevenue(paid, now)} />
-          <ActivityGrid grid={activityGrid(orders)} total={orders.length} />
-        </div>
+      <RevenueChart data={monthlyRevenue(paid, now)} />
 
-        <aside className="space-y-4">
-          <GoalCard goal={goal} monthRevenue={month.cur.revenue} projected={projection.projected} daysLeft={projection.daysLeft} />
-
-          <section className="rounded-lg border border-line bg-panel">
-            <header className="flex items-center justify-between border-b border-line px-4 py-2.5">
-              <h2 className="text-[13px] font-medium">Activité récente</h2>
-              <Link href="/admin/commandes" className="text-[11.5px] text-muted hover:text-fg">
-                Commandes →
-              </Link>
-            </header>
-            {events.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[12.5px] text-muted">Pas encore d&apos;activité.</p>
-            ) : (
-              <ol className="divide-y divide-line">
-                {events.map((e) => (
-                  <li key={e.id}>
-                    <Link href={`/admin/commandes/${e.order_id}`} className="block px-4 py-2 transition hover:bg-fg/[0.03]">
-                      <p className="truncate text-[12.5px]">{e.body}</p>
-                      <p className="text-[11px] text-muted">
-                        {eventLabel[e.kind]} · {orderRef(e.order_id)} · {ago(e.created_at, now)}
-                      </p>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-
-          {late > 0 && (
-            <p className="flex items-start gap-2 rounded-lg border border-red-400/30 bg-red-400/[0.06] px-3.5 py-2.5 text-[12.5px]">
-              <AlertTriangle size={14} className="mt-0.5 shrink-0 text-red-300" aria-hidden />
-              {late} commande(s) ont dépassé la date promise au client.
-            </p>
-          )}
-        </aside>
-      </div>
+      <section className="overflow-hidden rounded-xl border border-line bg-panel">
+        <header className="flex items-center justify-between border-b border-line px-4 py-2.5">
+          <h2 className="text-[13px] font-medium">Activité récente</h2>
+          <Link href="/admin/commandes" className="text-[11.5px] text-muted hover:text-fg">
+            Toutes les commandes →
+          </Link>
+        </header>
+        {events.length === 0 ? (
+          <p className="px-4 py-6 text-center text-[12.5px] text-muted">Pas encore d&apos;activité.</p>
+        ) : (
+          <ol className="divide-y divide-line">
+            {events.map((e) => (
+              <li key={e.id}>
+                <Link href={`/admin/commandes/${e.order_id}`} className="block px-4 py-2.5 transition hover:bg-fg/[0.03]">
+                  <p className="truncate text-[13px]">{e.body}</p>
+                  <p className="text-[11.5px] text-muted">
+                    {eventLabel[e.kind]} · {orderRef(e.order_id)} · {ago(e.created_at, now)}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </div>
   );
 }

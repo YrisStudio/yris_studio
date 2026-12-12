@@ -13,7 +13,9 @@ import {
   History,
   Wallet,
   CalendarDays,
+  ChevronDown,
   ChevronsLeft,
+  MoreHorizontal,
   ChevronsRight,
   CornerDownLeft,
   Inbox,
@@ -42,55 +44,33 @@ import { searchAdmin, type SearchHit } from "./search";
 type Item = { href: string; label: string; icon: LucideIcon; count?: number; alert?: boolean; keywords?: string };
 type Group = { title: string; items: Item[] };
 
-// Menu du gestionnaire : il se remplit au fur et à mesure que les pages sont reconstruites.
+// Menu du gestionnaire : l'essentiel toujours visible, le reste rangé sous « Plus ».
+const mainItems: Item[] = [
+  { href: "/admin", label: "Accueil", icon: LayoutDashboard, keywords: "tableau de bord chiffres" },
+  { href: "/admin/commandes", label: "Commandes", icon: Inbox, keywords: "devis kanban" },
+  { href: "/admin/produits", label: "Produits", icon: Store, keywords: "boutique articles photos prix couleurs catalogue collections stock statistiques" },
+  { href: "/admin/atelier", label: "Impressions", icon: Printer, keywords: "atelier file planning imprimantes bambu ratés maintenance" },
+  { href: "/admin/finances", label: "Finances", icon: Wallet, keywords: "factures dépenses marge urssaf seuils trésorerie export comptable" },
+];
+const moreItems: Item[] = [
+  { href: "/admin/clients", label: "Clients", icon: Users, keywords: "clients pros fiches étiquettes notes" },
+  { href: "/admin/boite", label: "Boîte de réception", icon: Mail, keywords: "mails emails messages contact répondre" },
+  { href: "/admin/sav", label: "SAV", icon: LifeBuoy, keywords: "signalements réclamations retours réimpression" },
+  { href: "/admin/stock", label: "Stock", icon: Cylinder, keywords: "filament bobines consommables buses" },
+  { href: "/admin/promos", label: "Codes promo", icon: Percent, keywords: "réductions parrainage coupons" },
+  { href: "/admin/recurrentes", label: "Récurrentes", icon: Repeat, keywords: "pros abonnement commandes régulières" },
+  { href: "/admin/modeles", label: "Modèles 3D", icon: Boxes, keywords: "stl 3mf bibliothèque fichiers modèles" },
+  { href: "/admin/newsletter", label: "Newsletter", icon: Newspaper, keywords: "abonnés emails envoi" },
+  { href: "/admin/calendrier", label: "Calendrier", icon: CalendarDays, keywords: "planning dates livraisons agenda" },
+  { href: "/admin/todo", label: "To-do", icon: ListTodo, keywords: "tâches idées qui fait quoi" },
+  { href: "/admin/projets", label: "Projets", icon: FolderKanban, keywords: "kanban chantiers salon partenariat" },
+  { href: "/admin/activite", label: "Journal", icon: History, keywords: "activité historique qui a fait quoi" },
+  { href: "/admin/outils", label: "Outils", icon: Wrench, keywords: "calculateur prix qr code" },
+  { href: "/admin/parametres", label: "Paramètres", icon: Settings, keywords: "tarifs prix réglages entreprise siret adresse" },
+];
 const allGroups: Group[] = [
-  {
-    title: "Pilotage",
-    items: [
-      { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard, keywords: "accueil chiffres" },
-      { href: "/admin/finances", label: "Finances", icon: Wallet, keywords: "factures dépenses marge urssaf seuils trésorerie export comptable" },
-    ],
-  },
-  {
-    title: "Ventes",
-    items: [
-      { href: "/admin/commandes", label: "Commandes", icon: Inbox, keywords: "devis kanban" },
-      { href: "/admin/clients", label: "Clients", icon: Users, keywords: "clients pros fiches étiquettes notes" },
-      { href: "/admin/produits", label: "Produits", icon: Store, keywords: "boutique articles photos prix couleurs catalogue collections stock statistiques" },
-      { href: "/admin/promos", label: "Codes promo", icon: Percent, keywords: "réductions parrainage coupons" },
-      { href: "/admin/recurrentes", label: "Récurrentes", icon: Repeat, keywords: "pros abonnement commandes régulières" },
-    ],
-  },
-  {
-    title: "Atelier",
-    items: [
-      { href: "/admin/atelier", label: "Impressions", icon: Printer, keywords: "atelier file planning imprimantes bambu ratés maintenance" },
-      { href: "/admin/stock", label: "Stock", icon: Cylinder, keywords: "filament bobines consommables buses" },
-      { href: "/admin/modeles", label: "Modèles 3D", icon: Boxes, keywords: "stl 3mf bibliothèque fichiers modèles" },
-    ],
-  },
-  {
-    title: "Assistance",
-    items: [
-      { href: "/admin/boite", label: "Boîte de réception", icon: Mail, keywords: "mails emails messages contact répondre" },
-      { href: "/admin/sav", label: "SAV", icon: LifeBuoy, keywords: "signalements réclamations retours réimpression" },
-      { href: "/admin/newsletter", label: "Newsletter", icon: Newspaper, keywords: "abonnés emails envoi" },
-    ],
-  },
-  {
-    title: "Organisation",
-    items: [
-      { href: "/admin/calendrier", label: "Calendrier", icon: CalendarDays, keywords: "planning dates livraisons agenda" },
-      { href: "/admin/todo", label: "To-do", icon: ListTodo, keywords: "tâches idées qui fait quoi" },
-      { href: "/admin/projets", label: "Projets", icon: FolderKanban, keywords: "kanban chantiers salon partenariat" },
-      { href: "/admin/activite", label: "Journal", icon: History, keywords: "activité historique qui a fait quoi" },
-      { href: "/admin/outils", label: "Outils", icon: Wrench, keywords: "calculateur prix qr code" },
-    ],
-  },
-  {
-    title: "Réglages",
-    items: [{ href: "/admin/parametres", label: "Paramètres", icon: Settings, keywords: "tarifs prix réglages entreprise siret adresse" }],
-  },
+  { title: "Principal", items: mainItems },
+  { title: "Plus", items: moreItems },
 ];
 
 // Menu replié : préférence gardée sur cet appareil (localStorage), lue sans décalage à l'affichage.
@@ -124,8 +104,8 @@ function toggleCollapsed() {
 const tabs: Item[] = [
   { href: "/admin", label: "Accueil", icon: LayoutDashboard },
   { href: "/admin/commandes", label: "Commandes", icon: Inbox },
+  { href: "/admin/produits", label: "Produits", icon: Store },
   { href: "/admin/atelier", label: "Atelier", icon: Printer },
-  { href: "/admin/stock", label: "Stock", icon: Cylinder },
 ];
 
 function useIsActive() {
@@ -173,6 +153,7 @@ export default function AdminShell({ email, name, manager, children }: { email: 
   const [drawer, setDrawer] = useState(false);
   const collapsed = useCollapsed();
   const [palette, setPalette] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // Ctrl+K (ou Cmd+K) ouvre la palette de commandes.
   useEffect(() => {
@@ -195,6 +176,8 @@ export default function AdminShell({ email, name, manager, children }: { email: 
 
   const current = groups.flatMap((g) => g.items).find((it) => isActive(it.href)) ?? groups.flatMap((g) => g.items).find((it) => isActive(it.href, true));
   const section = groups.find((g) => g.items.includes(current!))?.title;
+  // « Plus » s'ouvre tout seul quand on est sur une de ses pages.
+  const showMore = moreOpen || section === "Plus";
 
   const sidebar = (mobile: boolean) => {
     const mini = collapsed && !mobile;
@@ -236,37 +219,61 @@ export default function AdminShell({ email, name, manager, children }: { email: 
           aria-label="Gestionnaire"
           className={`flex-1 overflow-y-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${mini ? "px-2" : "px-2.5"}`}
         >
-          {groups.map((g) => (
-            <div key={g.title} className="mb-4">
-              {mini ? (
-                <div className="mx-auto mb-1.5 h-px w-6 bg-line" aria-hidden />
-              ) : (
-                <p className="mb-1 px-2 text-[11px] font-medium text-muted/80">{g.title}</p>
-              )}
-              <ul className="space-y-px">
-                {g.items.map((it) => {
-                  const active = isActive(it.href);
-                  return (
-                    <li key={it.href}>
-                      <Link
-                        href={it.href}
-                        title={mini ? it.label : undefined}
-                        aria-current={active ? "page" : undefined}
-                        className={`relative flex items-center gap-2.5 rounded-md text-[13px] transition-colors ${
-                          mini ? "justify-center p-2" : "px-2 py-1.5"
-                        } ${active ? "bg-fg/[0.07] text-fg" : "text-fg/65 hover:bg-fg/[0.04] hover:text-fg"}`}
-                      >
-                        {active && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent" aria-hidden />}
-                        <it.icon size={15} className={active ? "text-accent" : "text-muted"} aria-hidden />
-                        {!mini && <span className="flex-1 truncate">{it.label}</span>}
-                        <Count item={it} compact={mini} />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          {groups.map((g, gi) => {
+            const more = gi > 0;
+            const open = !more || showMore;
+            return (
+              <div key={g.title} className={more ? "mt-3 border-t border-line pt-3" : ""}>
+                {more &&
+                  (mini ? (
+                    <button
+                      type="button"
+                      onClick={() => setMoreOpen((o) => !o)}
+                      title={open ? "Masquer" : "Plus"}
+                      aria-expanded={open}
+                      className="mb-1 flex w-full justify-center rounded-md p-2 text-muted hover:bg-fg/[0.04] hover:text-fg"
+                    >
+                      <MoreHorizontal size={15} aria-hidden />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setMoreOpen((o) => !o)}
+                      aria-expanded={open}
+                      className="mb-1 flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-fg/65 hover:bg-fg/[0.04] hover:text-fg"
+                    >
+                      <MoreHorizontal size={15} className="text-muted" aria-hidden />
+                      <span className="flex-1 text-left">Plus</span>
+                      <ChevronDown size={14} className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+                    </button>
+                  ))}
+                {open && (
+                  <ul className={more ? "space-y-px" : "space-y-0.5"}>
+                    {g.items.map((it) => {
+                      const active = isActive(it.href);
+                      return (
+                        <li key={it.href}>
+                          <Link
+                            href={it.href}
+                            title={mini ? it.label : undefined}
+                            aria-current={active ? "page" : undefined}
+                            className={`relative flex items-center gap-2.5 rounded-md transition-colors ${more ? "text-[13px]" : "text-[14px]"} ${
+                              mini ? "justify-center p-2" : more ? "px-2 py-1.5" : "px-2 py-2"
+                            } ${active ? "bg-fg/[0.07] text-fg" : "text-fg/65 hover:bg-fg/[0.04] hover:text-fg"}`}
+                          >
+                            {active && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent" aria-hidden />}
+                            <it.icon size={more ? 15 : 16} className={active ? "text-accent" : "text-muted"} aria-hidden />
+                            {!mini && <span className="flex-1 truncate">{it.label}</span>}
+                            <Count item={it} compact={mini} />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         <div className={`shrink-0 border-t border-line py-2 ${mini ? "px-2" : "px-2.5"}`}>
@@ -346,8 +353,6 @@ export default function AdminShell({ email, name, manager, children }: { email: 
             <Menu size={19} />
           </button>
           <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-1.5 text-[13px]">
-            {section && <span className="hidden text-muted sm:inline">{section}</span>}
-            {section && <span className="hidden text-muted/50 sm:inline">/</span>}
             <span className="truncate font-medium">{current?.label ?? "Gestionnaire"}</span>
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
