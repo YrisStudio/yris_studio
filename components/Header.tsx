@@ -7,6 +7,7 @@ import { Menu, ShoppingBag, UserRound, X } from "lucide-react";
 import { cartCount, useCart } from "@/lib/cart";
 import { useEspace, type Espace } from "@/lib/espace";
 import { createClient } from "@/lib/supabase/client";
+import { ShopMenu, ShopMenuMobile } from "@/components/ShopMenu";
 import { nav, proNav, proQuoteHref } from "@/lib/site";
 
 // Icône panier avec le nombre d'articles (rien tant que le panier est vide).
@@ -48,16 +49,20 @@ export default function Header() {
         </Link>
 
         <nav aria-label="Navigation principale" className="hidden items-center gap-5 whitespace-nowrap text-sm text-fg/80 md:flex lg:gap-8">
-          {links.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={pathname === item.href || (item.href === "/boutique" && pathname.startsWith("/boutique")) ? "page" : undefined}
-              className="transition-colors hover:text-white aria-[current=page]:text-white"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {links.map((item) =>
+            item.href === "/boutique" ? (
+              <ShopMenu key={item.href} active={pathname.startsWith("/boutique") || pathname === "/airsoft"} />
+            ) : (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={pathname === item.href ? "page" : undefined}
+                className="transition-colors hover:text-white aria-[current=page]:text-white"
+              >
+                {item.label}
+              </Link>
+            ),
+          )}
         </nav>
 
         <div className="hidden items-center gap-2 justify-self-end md:flex">
@@ -101,16 +106,20 @@ export default function Header() {
 
       {open && (
         <nav id="menu-mobile" aria-label="Navigation mobile" className="h-[calc(100dvh-4rem)] overflow-y-auto bg-bg px-6 pb-10 pt-6 md:hidden">
-          {[...links, quote, ...(loggedIn !== null ? [account] : [])].map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setOpen(false)}
-              className="block border-b border-line py-4 text-2xl font-medium tracking-tight"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {[...links, quote, ...(loggedIn !== null ? [account] : [])].map((item) =>
+            item.href === "/boutique" ? (
+              <ShopMenuMobile key={item.href} onNavigate={() => setOpen(false)} />
+            ) : (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                className="block border-b border-line py-4 text-2xl font-medium tracking-tight"
+              >
+                {item.label}
+              </Link>
+            ),
+          )}
         </nav>
       )}
     </header>
