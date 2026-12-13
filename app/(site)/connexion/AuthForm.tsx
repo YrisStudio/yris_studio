@@ -90,7 +90,7 @@ export default function AuthForm({ next, initialMode, reason }: { next: string; 
         {mode === "inscription" && (
           <div className="animate-rise">
             <label htmlFor="name" className={label}>Nom</label>
-            <input id="name" name="name" autoComplete="name" placeholder="Raphaël Gauthier" className={field} />
+            <input id="name" name="name" autoComplete="name" placeholder="Camille Martin" className={field} />
           </div>
         )}
         <div>

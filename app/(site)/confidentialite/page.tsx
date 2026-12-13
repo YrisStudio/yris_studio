@@ -57,7 +57,7 @@ export default async function ConfidentialitePage() {
 
       <h2>Responsable du traitement</h2>
       <p>
-        {c.legalName} EI ({c.name}), SIRET {c.siret}. Contact pour toute question sur vos données :{" "}
+        {c.name}, SIRET {c.siret} (voir les <a href="/mentions-legales">mentions légales</a>). Contact pour toute question sur vos données :{" "}
         <a href={`mailto:${c.email}`}>{c.email}</a>.
       </p>
 
