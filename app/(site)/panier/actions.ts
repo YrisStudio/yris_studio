@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { cleanPerso, parsePersoColor, persoBySlug, persoDetail } from "@/lib/perso";
+import { checkValues, persoBySlug, persoMainText, persoPrice, persoSummary, type PersoValues } from "@/lib/perso";
 import { getProducts } from "@/lib/products";
 import { sendShopOrderEmails, type ShopOrder } from "@/lib/shop-order";
 import { findPromo, recordPromoUse } from "@/lib/promo";
@@ -32,18 +32,25 @@ export async function checkout(_prev: CheckoutState, formData: FormData): Promis
     raw = [];
   }
   const catalog = await getProducts();
-  type Item = { product: { slug: string; name: string; priceCents: number; material: string }; qty: number; color: string; perso?: string };
+  type Item = { product: { slug: string; name: string; priceCents: number; material: string }; qty: number; color: string; opts?: PersoValues; summary?: string; main?: string };
   const items = (Array.isArray(raw) ? raw : [])
     .slice(0, 30)
     .map((i): Item | null => {
       const qty = Math.min(Math.max(parseInt(i?.qty) || 0, 0), 20);
       const color = String(i?.color ?? "").slice(0, 40);
-      // Modèle personnalisé au prénom : prix fixe de lib/perso.ts, prénom et couleurs revérifiés.
+      // Objet personnalisé : options revérifiées et prix recalculé par le moteur (lib/perso.ts).
       const m = persoBySlug(String(i?.slug ?? ""));
       if (m) {
-        const perso = cleanPerso(i?.perso);
-        if (!qty || !perso || !parsePersoColor(color)) return null;
-        return { product: { slug: m.slug, name: m.name, priceCents: m.priceCents, material: "" }, qty, color, perso };
+        const opts = checkValues(m, i?.opts);
+        if (!qty || !opts) return null;
+        return {
+          product: { slug: m.slug, name: m.name, priceCents: persoPrice(m, opts), material: "" },
+          qty,
+          color: "",
+          opts,
+          summary: persoSummary(m, opts),
+          main: persoMainText(m, opts),
+        };
       }
       const p = catalog.find((c) => c.slug === i?.slug && c.priceCents !== null);
       if (!p || !qty) return null;
@@ -77,7 +84,7 @@ export async function checkout(_prev: CheckoutState, formData: FormData): Promis
   if (Object.keys(errors).length) return { status: "error", errors };
 
   const label = (i: Item) =>
-    i.perso ? `${i.product.name} ${persoDetail(i.product.slug, i.perso, i.color)}` : `${i.product.name}${i.color ? ` (${i.color})` : ""}`;
+    i.opts ? `${i.product.name} ${i.summary}` : `${i.product.name}${i.color ? ` (${i.color})` : ""}`;
   const lines = items.map((i) => ({ label: label(i), qty: i.qty, unit_cents: i.product.priceCents! }));
   const shipping = delivery === "livraison" ? SHOP_SHIPPING_CENTS : 0;
   if (shipping) lines.push({ label: "Livraison", qty: 1, unit_cents: shipping });
@@ -111,11 +118,11 @@ export async function checkout(_prev: CheckoutState, formData: FormData): Promis
   const extra = {
     items: items.map((i) => ({
       slug: i.product.slug,
-      name: i.perso ? `${i.product.name} « ${i.perso} »` : i.product.name,
+      name: i.main ? `${i.product.name} « ${i.main} »` : i.product.name,
       color: i.color,
       qty: i.qty,
       unit_cents: i.product.priceCents,
-      ...(i.perso ? { perso: i.perso } : {}),
+      ...(i.opts ? { opts: i.opts } : {}),
     })),
     promo_code: promo?.code ?? null,
     discount_cents: discount || null,

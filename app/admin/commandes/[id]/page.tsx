@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Building2, Camera, CreditCard, Download, FileText, Mail, MapPin, Package, Phone, Printer, Store, Truck } from "lucide-react";
+import { ArrowLeft, Brush, Building2, Camera, CreditCard, Download, FileText, Mail, MapPin, Package, Phone, Printer, Store, Truck } from "lucide-react";
 import AddToQueue from "./AddToQueue";
 import AssignSelect from "./AssignSelect";
 import OrderFiles from "./OrderFiles";
+import PrintSheet from "./PrintSheet";
 import { FinishedPhotos, InvoiceBox, RefundBox, ShippingBox } from "./OrderExtras";
 import MetaForm from "./MetaForm";
 import NoteForm from "./NoteForm";
@@ -17,6 +18,7 @@ import { getOrderJobs } from "@/lib/atelier-server";
 import { getOrderFiles } from "@/lib/order-files";
 import { getOrder, getOrderEvents } from "@/lib/orders";
 import { eventLabel, kindLabel, statusMeta } from "@/lib/orders-meta";
+import { persoBySlug } from "@/lib/perso";
 import { getTariffs } from "@/lib/settings";
 import { formatPrice, orderRef, type OrderStatus } from "@/lib/site";
 import { realisationUrl } from "@/lib/storage";
@@ -99,6 +101,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
+          {/* Objets personnalisés : ce qu'il faut imprimer, option par option */}
+          {order.items?.some((i) => persoBySlug(i.slug)) && (
+            <Section title="Fiche d'impression" icon={Brush}>
+              <PrintSheet items={order.items} />
+            </Section>
+          )}
+
           {/* La demande */}
           <Section title="Demande" icon={Package}>
             <dl>

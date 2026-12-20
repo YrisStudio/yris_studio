@@ -1,31 +1,67 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowRight } from "lucide-react";
 import { Container, Eyebrow } from "@/components/ui";
-import Customizer from "./Customizer";
-import { persoModels } from "@/lib/perso";
+import { occasions, persoById, persoProducts } from "@/lib/perso";
 import { formatPrice } from "@/lib/site";
-
-const [keyring, plate] = persoModels.map((m) => formatPrice(m.priceCents));
 
 export const metadata: Metadata = {
   title: "Personnalisation",
-  description: `Écrivez votre prénom et voyez votre porte-clés ou votre plaque imprimée en 3D, en direct. Porte-clés ${keyring}, plaque ${plate}.`,
+  description: "Des objets imprimés en 3D à votre nom : écrivez votre texte, choisissez les couleurs, l'aperçu change en direct.",
 };
 
 export default async function PersonnalisationPage({ searchParams }: { searchParams: Promise<{ modele?: string }> }) {
+  // Anciens liens /personnalisation?modele=plaque : vers la page du modèle.
   const { modele } = await searchParams;
-  const initial = persoModels.find((m) => m.id === modele)?.id ?? "porte-cles";
+  if (modele && persoById(modele)) redirect(`/personnalisation/${modele}`);
+
+  const groups = occasions.map((o) => ({ ...o, items: persoProducts.filter((p) => p.occasion === o.id) })).filter((g) => g.items.length);
+
   return (
     <section className="grid-bg relative overflow-hidden pb-24 pt-10 sm:pt-28">
       <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-80 max-w-3xl rounded-full bg-fg/[0.05] blur-[140px]" />
       <Container className="relative">
-        <div className="mb-8 text-center sm:mb-12 animate-rise">
+        <div className="mb-10 text-center sm:mb-14 animate-rise">
           <Eyebrow>Personnalisation</Eyebrow>
           <h1 className="mt-6 text-4xl font-medium tracking-tight sm:text-6xl">À votre nom.</h1>
           <p className="mx-auto mt-4 max-w-md text-[15px] text-muted">
-            Écrivez un prénom, choisissez le modèle et les couleurs : l&apos;aperçu 3D change en direct. Porte-clés {keyring}, plaque de bureau {plate}.
+            Choisissez un objet, écrivez votre texte et vos couleurs : l&apos;aperçu change en direct, et on l&apos;imprime pour vous.
           </p>
         </div>
-        <Customizer key={initial} initialModel={initial} />
+        <div className="space-y-12">
+          {groups.map((g) => (
+            <div key={g.id}>
+              <h2 className="mb-4 font-mono text-[12px] uppercase tracking-wider text-muted">{g.label}</h2>
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {g.items.map((p) => (
+                  <li key={p.id}>
+                    <Link
+                      href={`/personnalisation/${p.id}`}
+                      className="group flex h-full flex-col rounded-2xl border border-line-strong bg-panel p-6 transition hover:border-accent/60"
+                    >
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="text-lg font-medium tracking-tight">{p.name}</span>
+                        <span className="font-mono text-sm text-accent-2">{formatPrice(p.priceCents)}</span>
+                      </span>
+                      <span className="mt-2 flex-1 text-[14px] text-muted">{p.text}</span>
+                      <span className="mt-5 inline-flex items-center gap-1.5 text-sm text-fg/80 group-hover:text-fg">
+                        Personnaliser <ArrowRight size={15} aria-hidden className="transition group-hover:translate-x-0.5" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p className="mt-14 text-center text-sm text-muted">
+          Un autre objet, un logo, une forme précise ?{" "}
+          <Link href="/demande?type=sur-mesure" className="text-accent-2 underline-offset-4 hover:underline">
+            Demandez un devis gratuit
+          </Link>
+          .
+        </p>
       </Container>
     </section>
   );

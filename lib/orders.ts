@@ -37,7 +37,8 @@ export type AdminOrder = {
   paid_at: string | null;
   assigned_to: string | null;
   photos: string[];
-  items: { slug: string; name: string; color: string; qty: number; unit_cents: number }[] | null;
+  // opts : les choix d'un objet personnalisé (lib/perso.ts), lus par la fiche d'impression.
+  items: { slug: string; name: string; color: string; qty: number; unit_cents: number; opts?: Record<string, string> }[] | null;
   promo_code: string | null;
   discount_cents: number | null;
   refunded_cents: number;

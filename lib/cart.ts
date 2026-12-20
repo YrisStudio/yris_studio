@@ -1,12 +1,23 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { persoBySlug, valuesKey, type PersoValues } from "@/lib/perso";
 
 // Panier gardé dans le navigateur (localStorage). Il ne contient que des références :
 // les prix sont toujours relus dans la base au moment de payer.
 
-// perso : le prénom des modèles personnalisés (voir lib/perso.ts).
-export type CartItem = { slug: string; color: string; qty: number; perso?: string };
+// opts : les choix d'un objet personnalisé (voir lib/perso.ts), par exemple { texte: "Léa", fond: "Noir" }.
+export type CartItem = { slug: string; color: string; qty: number; opts?: PersoValues };
+
+// Ancien format des personnalisations (prénom + « Fond / Lettres ») : converti vers opts.
+function migrate(i: { slug: string; color: string; perso?: unknown; opts?: unknown }) {
+  if (i.opts && typeof i.opts === "object") return { color: "", opts: i.opts as PersoValues };
+  if (typeof i.perso === "string" && i.perso && persoBySlug(i.slug)) {
+    const [fond, lettres] = i.color.split(" / ");
+    return { color: "", opts: { texte: i.perso, fond, lettres } };
+  }
+  return { color: i.color };
+}
 
 const KEY = "yris-cart";
 const EVENT = "yris-cart";
@@ -22,12 +33,7 @@ function read(): CartItem[] {
     cache = Array.isArray(raw)
       ? raw
           .filter((i) => typeof i?.slug === "string" && typeof i?.color === "string" && Number.isInteger(i?.qty))
-          .map((i) => ({
-            slug: i.slug,
-            color: i.color,
-            qty: Math.min(Math.max(i.qty, 1), MAX_QTY),
-            ...(typeof i.perso === "string" && i.perso ? { perso: i.perso } : {}),
-          }))
+          .map((i) => ({ slug: i.slug, qty: Math.min(Math.max(i.qty, 1), MAX_QTY), ...migrate(i) }))
       : [];
   } catch {
     cache = [];
@@ -63,23 +69,24 @@ function subscribe(cb: () => void) {
 export const useCart = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 export const cartCount = (items: CartItem[]) => items.reduce((n, i) => n + i.qty, 0);
 
-const same = (a: CartItem, slug: string, color: string, perso = "") => a.slug === slug && a.color === color && (a.perso ?? "") === perso;
+const same = (a: CartItem, slug: string, color: string, opts?: PersoValues) =>
+  a.slug === slug && a.color === color && valuesKey(a.opts) === valuesKey(opts);
 
-export function addToCart(slug: string, color: string, qty = 1, perso?: string) {
+export function addToCart(slug: string, color: string, qty = 1, opts?: PersoValues) {
   const items = read();
-  const found = items.find((i) => same(i, slug, color, perso));
+  const found = items.find((i) => same(i, slug, color, opts));
   write(
     found
       ? items.map((i) => (i === found ? { ...i, qty: Math.min(i.qty + qty, MAX_QTY) } : i))
-      : [...items, { slug, color, qty: Math.min(qty, MAX_QTY), ...(perso ? { perso } : {}) }],
+      : [...items, { slug, color, qty: Math.min(qty, MAX_QTY), ...(opts ? { opts } : {}) }],
   );
 }
 
-export function setQty(slug: string, color: string, qty: number, perso?: string) {
+export function setQty(slug: string, color: string, qty: number, opts?: PersoValues) {
   write(
     qty <= 0
-      ? read().filter((i) => !same(i, slug, color, perso))
-      : read().map((i) => (same(i, slug, color, perso) ? { ...i, qty: Math.min(qty, MAX_QTY) } : i)),
+      ? read().filter((i) => !same(i, slug, color, opts))
+      : read().map((i) => (same(i, slug, color, opts) ? { ...i, qty: Math.min(qty, MAX_QTY) } : i)),
   );
 }
 
