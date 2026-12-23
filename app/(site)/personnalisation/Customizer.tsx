@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Ruler, ShoppingBag } from "lucide-react";
 import { addToCart } from "@/lib/cart";
 import {
@@ -74,11 +74,11 @@ function Field({ o, value, onChange, big }: { o: PersoOption; value: string; onC
   return (
     <fieldset>
       <legend className={legendCls}>{o.label}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className={`grid gap-2 ${o.choices.some((c) => c.hint) ? "sm:grid-cols-2" : "grid-cols-3"}`}>
         {o.choices.map((c) => (
           <label key={c.id} className="cursor-pointer">
             <input type="radio" name={o.id} value={c.id} checked={value === c.id} onChange={() => onChange(c.id)} className="peer sr-only" />
-            <span className="block h-full rounded-xl border border-line bg-panel-2 p-4 transition peer-checked:border-accent peer-focus-visible:border-accent-2 hover:border-fg/30">
+            <span className="block h-full rounded-xl border border-line bg-panel-2 p-3.5 transition peer-checked:border-accent peer-focus-visible:border-accent-2 hover:border-fg/30">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="font-medium">{c.label}</span>
                 {c.extraCents ? <span className="font-mono text-sm text-accent-2">+{formatPrice(c.extraCents)}</span> : null}
@@ -92,23 +92,41 @@ function Field({ o, value, onChange, big }: { o: PersoOption; value: string; onC
   );
 }
 
-export default function Customizer({ productId }: { productId: string }) {
+// `name` / `onName` : l'atelier de l'accueil garde le prénom quand on passe d'un objet à l'autre.
+export default function Customizer({ productId, name = "", onName }: { productId: string; name?: string; onName?: (name: string) => void }) {
   const product = persoById(productId)!;
-  const [values, setValues] = useState<PersoValues>(() => defaultValues(product));
+  const firstOption = product.options.find((o) => o.kind === "text");
+  const firstText = firstOption?.id;
+  const [values, setValues] = useState<PersoValues>(() => {
+    const v = defaultValues(product);
+    if (firstOption?.kind === "text") v[firstOption.id] = name.slice(0, firstOption.max);
+    return v;
+  });
+  // L'aperçu 3D (three.js) ne se charge qu'à l'approche de l'écran.
+  const previewBox = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = previewBox.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "400px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [added, setAdded] = useState(false);
 
   const set = (id: string, v: string) => {
     setValues((prev) => ({ ...prev, [id]: v }));
     setAdded(false);
+    if (id === firstText) onName?.(v);
   };
   const ready = checkValues(product, values);
   const price = persoPrice(product, values);
-  const firstText = product.options.find((o) => o.kind === "text")?.id;
   const quoteHref = `/demande?type=sur-mesure&perso=${encodeURIComponent(
     `Personnalisation : ${product.short.toLowerCase()} ${persoSummary(product, values)}${size ? `, environ ${size.w} × ${size.h} mm` : ""}. Ce que je voudrais en plus : `,
   )}`;
   const pv = product.preview;
+  const read = (id?: string) => (id ? (values[id] ?? "").trim() : "");
 
   function add() {
     if (!ready) return;
@@ -170,16 +188,25 @@ export default function Customizer({ productId }: { productId: string }) {
       </div>
 
       {/* Droite : l'aperçu en direct */}
-      <div className="grid-bg relative order-first aspect-[4/3] overflow-hidden rounded-2xl border border-line-strong bg-panel sm:aspect-[16/10] lg:order-none lg:aspect-auto lg:min-h-[560px]">
+      <div ref={previewBox} data-preview className="grid-bg relative order-first aspect-[4/3] overflow-hidden rounded-2xl border border-line-strong bg-panel sm:aspect-[16/10] lg:sticky lg:top-24 lg:order-none lg:aspect-auto lg:h-[min(600px,calc(100vh-8rem))] lg:self-start">
         <div className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto h-56 max-w-sm rounded-full bg-accent/10 blur-[90px]" />
         {pv ? (
-          <NamePreview
-            text={values[pv.text] ?? ""}
-            model={pv.model}
-            baseColor={colorHex(values[pv.base])}
-            textColor={colorHex(values[pv.letters])}
-            onSize={setSize}
-          />
+          near && (
+            <NamePreview
+              input={{
+                model: pv.model,
+                text: read(pv.text) || pv.sample,
+                text2: read(pv.text2) || pv.sample2 || "",
+                note: read(pv.note),
+                shape: pv.fixedShape ?? read(pv.shape),
+                size: read(pv.size),
+              }}
+              label={`Aperçu 3D : ${product.name} « ${read(pv.text) || pv.sample} »`}
+              baseColor={colorHex(values[pv.base])}
+              textColor={colorHex(values[pv.letters])}
+              onSize={setSize}
+            />
+          )
         ) : (
           <p className="absolute inset-0 grid place-items-center px-8 text-center text-sm text-muted">{product.text}</p>
         )}
@@ -193,7 +220,7 @@ export default function Customizer({ productId }: { productId: string }) {
             )}
           </div>
         )}
-        {pv && <p className="pointer-events-none absolute bottom-4 left-4 font-mono text-[11px] text-muted">Glissez pour le faire tourner</p>}
+        {pv && <p className="pointer-events-none absolute bottom-4 left-4 hidden font-mono sm:block text-[11px] text-muted">Glissez pour le faire tourner</p>}
       </div>
     </div>
   );

@@ -13,16 +13,31 @@ export type PersoOption =
   // Un choix parmi plusieurs (taille, forme, police…), avec un supplément éventuel.
   | { kind: "choice"; id: string; label: string; choices: { id: string; label: string; hint?: string; extraCents?: number }[] };
 
-// Aperçu 3D en direct : quel gabarit, et quelles options il lit.
-export type PersoPreview = { model: "porte-cles" | "plaque"; text: string; base: string; letters: string };
+// Gabarits 3D disponibles (formes dans app/(site)/personnalisation/models.ts).
+export type PersoModel = "porte-cles" | "plaque" | "patte" | "medaille" | "porte" | "duo" | "urne";
+
+// Aperçu 3D en direct : quel gabarit, et quelles options il lit (identifiants d'options).
+export type PersoPreview = {
+  model: PersoModel;
+  text: string;
+  base: string;
+  letters: string;
+  text2?: string; // deuxième prénom
+  note?: string; // petite ligne : date, téléphone
+  shape?: string; // option qui choisit la forme…
+  fixedShape?: string; // …ou forme imposée par le produit
+  size?: string;
+  sample: string; // prénom montré tant que le champ est vide
+  sample2?: string;
+};
 
 export type Occasion = "cadeaux" | "naissance" | "fetes" | "animaux" | "entreprises" | "geek";
 
 export const occasions: { id: Occasion; label: string }[] = [
+  { id: "animaux", label: "Animaux" },
   { id: "cadeaux", label: "Cadeaux" },
   { id: "naissance", label: "Naissance et enfants" },
   { id: "fetes", label: "Mariage et fêtes" },
-  { id: "animaux", label: "Animaux" },
   { id: "entreprises", label: "Entreprises" },
   { id: "geek", label: "Airsoft et geek" },
 ];
@@ -60,6 +75,120 @@ export const colorHex = (name: string) => persoColors.find((c) => c.name === nam
 
 export const persoProducts: PersoProduct[] = [
   {
+    id: "patte-chien",
+    slug: "perso-patte-chien",
+    name: "Patte de chien",
+    short: "Patte de chien",
+    text: "Une patte de chien en relief avec le prénom de votre compagnon dessous.",
+    occasion: "animaux",
+    priceCents: 800,
+    options: [
+      { kind: "text", id: "texte", label: "Son prénom", max: 12, placeholder: "Ex. Rex" },
+      {
+        kind: "choice",
+        id: "format",
+        label: "Format",
+        choices: [
+          { id: "porte-cles", label: "Porte-clés", hint: "Environ 6 cm de haut, avec trou" },
+          { id: "deco", label: "Décoration", hint: "Environ 9 cm de haut, à poser ou à coller", extraCents: 400 },
+        ],
+      },
+      { kind: "color", id: "fond", label: "Fond", default: "Bleu" },
+      { kind: "color", id: "lettres", label: "Patte et prénom", default: "Blanc" },
+    ],
+    preview: { model: "patte", fixedShape: "chien", size: "format", text: "texte", base: "fond", letters: "lettres", sample: "Rex" },
+    print: "Fond 3 mm, patte 2 mm et lettres 2,4 mm en relief. Changement de filament à 3 mm. Porte-clés : même pièce à 55 % en largeur et hauteur, épaisseurs inchangées.",
+  },
+  {
+    id: "patte-chat",
+    slug: "perso-patte-chat",
+    name: "Patte de chat",
+    short: "Patte de chat",
+    text: "Une patte de chat en relief avec le prénom de votre compagnon dessous.",
+    occasion: "animaux",
+    priceCents: 800,
+    options: [
+      { kind: "text", id: "texte", label: "Son prénom", max: 12, placeholder: "Ex. Mimi" },
+      {
+        kind: "choice",
+        id: "format",
+        label: "Format",
+        choices: [
+          { id: "porte-cles", label: "Porte-clés", hint: "Environ 6 cm de haut, avec trou" },
+          { id: "deco", label: "Décoration", hint: "Environ 9 cm de haut, à poser ou à coller", extraCents: 400 },
+        ],
+      },
+      { kind: "color", id: "fond", label: "Fond", default: "Violet" },
+      { kind: "color", id: "lettres", label: "Patte et prénom", default: "Blanc" },
+    ],
+    preview: { model: "patte", fixedShape: "chat", size: "format", text: "texte", base: "fond", letters: "lettres", sample: "Mimi" },
+    print: "Fond 3 mm, patte 2 mm et lettres 2,4 mm en relief. Changement de filament à 3 mm. Porte-clés : même pièce à 55 % en largeur et hauteur, épaisseurs inchangées.",
+  },
+  {
+    id: "medaille",
+    slug: "perso-medaille",
+    name: "Médaille de collier",
+    short: "Médaille",
+    text: "Le prénom de votre animal devant, votre numéro au dos.",
+    occasion: "animaux",
+    priceCents: 700,
+    options: [
+      { kind: "text", id: "texte", label: "Son prénom", max: 10, placeholder: "Ex. Oslo" },
+      { kind: "text", id: "tel", label: "Votre numéro, au dos", max: 14, placeholder: "Ex. 06 00 00 00 00", optional: true, hint: "chiffres et espaces" },
+      {
+        kind: "choice",
+        id: "forme",
+        label: "Forme",
+        choices: [
+          { id: "os", label: "Os" },
+          { id: "rond", label: "Ronde" },
+          { id: "coeur", label: "Cœur" },
+        ],
+      },
+      { kind: "color", id: "fond", label: "Fond", default: "Rouge" },
+      { kind: "color", id: "lettres", label: "Lettres", default: "Blanc" },
+    ],
+    preview: { model: "medaille", shape: "forme", note: "tel", text: "texte", base: "fond", letters: "lettres", sample: "Oslo" },
+    print: "PETG, 3 mm, prénom 1,4 mm en relief. Numéro gravé au dos sur 0,4 mm. Trou de 4,6 mm pour l'anneau.",
+  },
+  {
+    id: "urne-animal",
+    slug: "perso-urne-animal",
+    name: "Urne pour animal",
+    short: "Urne",
+    text: "Une urne sobre pour garder les cendres de votre compagnon, avec son prénom, ses dates et sa patte.",
+    occasion: "animaux",
+    priceCents: 3900,
+    options: [
+      { kind: "text", id: "texte", label: "Son prénom", max: 12, placeholder: "Ex. Oscar" },
+      { kind: "text", id: "dates", label: "Ses dates ou un petit mot", max: 18, placeholder: "Ex. 2012 - 2026", optional: true },
+      {
+        kind: "choice",
+        id: "motif",
+        label: "Motif",
+        choices: [
+          { id: "chien", label: "Patte de chien" },
+          { id: "chat", label: "Patte de chat" },
+          { id: "coeur", label: "Cœur" },
+        ],
+      },
+      {
+        kind: "choice",
+        id: "taille",
+        label: "Taille",
+        choices: [
+          { id: "s", label: "Petite", hint: "Jusqu'à 5 kg environ : chat, petit chien" },
+          { id: "m", label: "Moyenne", hint: "Jusqu'à 15 kg environ", extraCents: 1500 },
+          { id: "l", label: "Grande", hint: "Jusqu'à 30 kg environ", extraCents: 3000 },
+        ],
+      },
+      { kind: "color", id: "fond", label: "Urne", default: "Blanc" },
+      { kind: "color", id: "lettres", label: "Motif et texte", default: "Noir" },
+    ],
+    preview: { model: "urne", shape: "motif", size: "taille", note: "dates", text: "texte", base: "fond", letters: "lettres", sample: "Oscar" },
+    print: "Corps creux, parois 3 mm, couvercle séparé. Extérieur du corps (diamètre × hauteur) : petite 68 × 80 mm, moyenne 92 × 105 mm, grande 116 × 125 mm, soit environ 0,2 L, 0,55 L et 1,1 L. Les cendres restent dans leur sachet.",
+  },
+  {
     id: "porte-cles",
     slug: "perso-porte-cles",
     name: "Porte-clés prénom",
@@ -72,7 +201,7 @@ export const persoProducts: PersoProduct[] = [
       { kind: "color", id: "fond", label: "Fond", default: "Noir" },
       { kind: "color", id: "lettres", label: "Lettres", default: "Blanc" },
     ],
-    preview: { model: "porte-cles", text: "texte", base: "fond", letters: "lettres" },
+    preview: { model: "porte-cles", text: "texte", base: "fond", letters: "lettres", sample: "Léa" },
     print: "Plaquette 3 mm, lettres 2,4 mm en relief, police Geist Bold 14 mm. Changement de filament au début des lettres.",
   },
   {
@@ -88,10 +217,57 @@ export const persoProducts: PersoProduct[] = [
       { kind: "color", id: "fond", label: "Socle", default: "Noir" },
       { kind: "color", id: "lettres", label: "Lettres", default: "Blanc" },
     ],
-    preview: { model: "plaque", text: "texte", base: "fond", letters: "lettres" },
+    preview: { model: "plaque", text: "texte", base: "fond", letters: "lettres", sample: "Léa" },
     print: "Socle 4 mm, lettres de 5 mm d'épaisseur debout, police Geist Bold 14 mm.",
   },
+  {
+    id: "plaque-porte",
+    slug: "perso-plaque-porte",
+    name: "Plaque de porte",
+    short: "Plaque de porte",
+    text: "Nuage, cœur ou étoile avec un prénom, pour une porte de chambre.",
+    occasion: "cadeaux",
+    priceCents: 1500,
+    options: [
+      { kind: "text", id: "texte", label: "Le prénom", max: 12, placeholder: "Ex. Jules" },
+      {
+        kind: "choice",
+        id: "forme",
+        label: "Forme",
+        choices: [
+          { id: "nuage", label: "Nuage" },
+          { id: "coeur", label: "Cœur" },
+          { id: "etoile", label: "Étoile" },
+        ],
+      },
+      { kind: "color", id: "fond", label: "Fond", default: "Blanc" },
+      { kind: "color", id: "lettres", label: "Lettres", default: "Bleu" },
+    ],
+    preview: { model: "porte", shape: "forme", text: "texte", base: "fond", letters: "lettres", sample: "Jules" },
+    print: "Fond 4 mm, lettres 2,4 mm en relief. Dos plat, à fixer avec de l'adhésif double face.",
+  },
+  {
+    id: "coeur-duo",
+    slug: "perso-coeur-duo",
+    name: "Cœur à deux prénoms",
+    short: "Cœur à deux",
+    text: "Un cœur debout sur son socle, avec vos deux prénoms et une date.",
+    occasion: "cadeaux",
+    priceCents: 1900,
+    options: [
+      { kind: "text", id: "texte", label: "Premier prénom", max: 12, placeholder: "Ex. Emma" },
+      { kind: "text", id: "texte2", label: "Deuxième prénom", max: 12, placeholder: "Ex. Hugo" },
+      { kind: "text", id: "date", label: "Une date", max: 10, placeholder: "Ex. 14.02.2027", optional: true, hint: "chiffres et points" },
+      { kind: "color", id: "fond", label: "Cœur", default: "Rouge" },
+      { kind: "color", id: "lettres", label: "Lettres", default: "Blanc" },
+    ],
+    preview: { model: "duo", text2: "texte2", note: "date", text: "texte", base: "fond", letters: "lettres", sample: "Emma", sample2: "Hugo" },
+    print: "Cœur 110 mm, 6 mm d'épaisseur, socle 84 × 30 × 6 mm. Lettres 2 mm en relief. Imprimer le cœur à plat puis l'emboîter dans le socle.",
+  },
 ];
+
+// Vignette sur fond transparent, prise sur l'aperçu 3D (public/perso/[id].webp).
+export const persoImage = (p: PersoProduct) => `/perso/${p.id}.webp`;
 
 export const persoBySlug = (slug: string) => persoProducts.find((p) => p.slug === slug);
 export const persoById = (id: string) => persoProducts.find((p) => p.id === id);
@@ -140,7 +316,7 @@ export function persoLines(p: PersoProduct, v: PersoValues) {
     .map((o) => ({
       id: o.id,
       kind: o.kind,
-      label: o.kind === "text" ? o.label.replace(/^Votre /, "").replace(/^./, (c) => c.toUpperCase()) : o.label,
+      label: o.kind === "text" ? o.label.replace(/^(Votre|Son|Ses|Le) /, "").replace(/^./, (c) => c.toUpperCase()) : o.label,
       value: o.kind === "choice" ? (o.choices.find((c) => c.id === v[o.id])?.label ?? v[o.id]) : v[o.id],
     }));
 }

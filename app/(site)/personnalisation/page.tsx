@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Container, Eyebrow } from "@/components/ui";
-import { occasions, persoById, persoProducts } from "@/lib/perso";
+import { occasions, persoById, persoImage, persoProducts } from "@/lib/perso";
 import { formatPrice } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -33,19 +33,23 @@ export default async function PersonnalisationPage({ searchParams }: { searchPar
           {groups.map((g) => (
             <div key={g.id}>
               <h2 className="mb-4 font-mono text-[12px] uppercase tracking-wider text-muted">{g.label}</h2>
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {g.items.map((p) => (
                   <li key={p.id}>
                     <Link
                       href={`/personnalisation/${p.id}`}
-                      className="group flex h-full flex-col rounded-2xl border border-line-strong bg-panel p-6 transition hover:border-accent/60"
+                      className="group flex h-full flex-col rounded-2xl border border-line-strong bg-panel p-3 pb-6 transition hover:border-accent/60"
                     >
-                      <span className="flex items-baseline justify-between gap-3">
+                      <span className="mb-5 block overflow-hidden rounded-xl bg-[radial-gradient(circle_at_50%_40%,#3a3a37,#1d1d1b_75%)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- petite vignette déjà optimisée */}
+                        <img src={persoImage(p)} alt="" width={720} height={540} className="h-auto w-full transition duration-500 group-hover:scale-105" />
+                      </span>
+                      <span className="flex items-baseline justify-between gap-3 px-3">
                         <span className="text-lg font-medium tracking-tight">{p.name}</span>
                         <span className="font-mono text-sm text-accent-2">{formatPrice(p.priceCents)}</span>
                       </span>
-                      <span className="mt-2 flex-1 text-[14px] text-muted">{p.text}</span>
-                      <span className="mt-5 inline-flex items-center gap-1.5 text-sm text-fg/80 group-hover:text-fg">
+                      <span className="mt-2 flex-1 px-3 text-[14px] text-muted">{p.text}</span>
+                      <span className="mt-5 inline-flex items-center gap-1.5 px-3 text-sm text-fg/80 group-hover:text-fg">
                         Personnaliser <ArrowRight size={15} aria-hidden className="transition group-hover:translate-x-0.5" />
                       </span>
                     </Link>

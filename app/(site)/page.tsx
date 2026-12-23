@@ -6,6 +6,8 @@ import { CountUp, Spotlight } from "@/components/motion";
 import { Faq, FilesMarquee, FinalCta, HowItWorks, Manifesto, ProductCard, stagger } from "@/components/sections";
 import SetEspace from "@/components/SetEspace";
 import { Container, Eyebrow, Mono, PrimaryLink, SecondaryLink, SectionTitle, TextLink } from "@/components/ui";
+import PersoStudio from "./personnalisation/PersoStudio";
+import { persoById, persoImage } from "@/lib/perso";
 import { getProducts } from "@/lib/products";
 import { shopCategories, shopHref, site } from "@/lib/site";
 
@@ -19,6 +21,9 @@ export const metadata: Metadata = {
 
 const title = "Vos idées. Imprimées.".split(" ");
 
+
+// Les objets montrés sous le bouton du haut.
+const showcase = ["urne-animal", "patte-chien", "patte-chat", "coeur-duo", "plaque-porte"].map((id) => persoById(id)!);
 
 const files = [
   { ext: ".stl", use: "Le plus courant" },
@@ -64,13 +69,30 @@ export default async function Home() {
           </h1>
           <div className="animate-rise [animation-delay:500ms]">
             <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-muted sm:text-base">
-              Accessoires, déco d&apos;événements, bureau, maison, auto. Choisissez dans la boutique ou demandez une pièce sur mesure.
+              Pattes, urnes, plaques, porte-clés : écrivez un prénom, choisissez vos couleurs et voyez l&apos;objet en 3D avant de commander.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <PrimaryLink href="/boutique">Voir la boutique</PrimaryLink>
-              <SecondaryLink href="/demande">Demander un devis</SecondaryLink>
+              <PrimaryLink href="#personnaliser">Commencer à personnaliser</PrimaryLink>
+              <SecondaryLink href="/boutique">Voir la boutique</SecondaryLink>
             </div>
           </div>
+          <ul className="mx-auto mt-8 flex max-w-4xl animate-rise justify-center gap-1 [animation-delay:650ms] sm:mt-10 sm:gap-3">
+            {showcase.map((p, i) => (
+              <li key={p.id} className={`w-1/3 sm:w-1/5 ${i > 2 ? "hidden sm:block" : ""}`}>
+                <Link href={`/personnalisation/${p.id}`} className="group block rounded-xl py-2 focus-visible:outline-2 focus-visible:outline-accent">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- petite vignette déjà optimisée */}
+                  <img
+                    src={persoImage(p)}
+                    alt=""
+                    width={720}
+                    height={540}
+                    className="h-auto w-full drop-shadow-[0_18px_22px_rgb(0_0_0/0.55)] transition duration-500 group-hover:-translate-y-1.5"
+                  />
+                  <span className="mt-2 block text-[13px] text-muted transition group-hover:text-fg">{p.short}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </Container>
       </section>
 
@@ -227,8 +249,21 @@ export default async function Home() {
         </Container>
       </section>
 
+      {/* Noir : l'atelier de personnalisation complet (cible du bouton du haut). */}
+      <section id="personnaliser" className="grid-bg relative overflow-clip py-24 sm:py-28">
+        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-80 max-w-3xl rounded-full bg-accent/[0.06] blur-[140px]" />
+        <Container className="relative">
+          <SectionTitle
+            eyebrow="Personnalisation"
+            title="Un prénom, et c'est le vôtre."
+            intro="Choisissez un objet, écrivez le prénom, changez les couleurs. L'aperçu suit en direct."
+          />
+          <PersoStudio />
+        </Container>
+      </section>
+
       {/* Noir : pièces auto */}
-      <section className="relative overflow-hidden py-28">
+      <section className="relative overflow-hidden border-t border-line py-28">
         <div className="pointer-events-none absolute -right-40 top-1/2 h-96 w-96 -translate-y-1/2 rounded-full bg-fg/[0.05] blur-[120px]" />
         <Container className="relative grid items-center gap-16 md:grid-cols-2">
           <div data-reveal>
