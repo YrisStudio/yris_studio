@@ -1,226 +1,209 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { Check, Ruler, ShoppingBag } from "lucide-react";
-import { addToCart } from "@/lib/cart";
+import { Check, Share2, TriangleAlert } from "lucide-react";
+import Reassurance from "@/components/Reassurance";
+import { loadKit } from "@/components/three/View3D";
+import { mainBtn } from "@/components/ui";
+import { addToCart, setCartImage, setCartOpen } from "@/lib/cart";
 import {
   checkValues,
-  colorHex,
   defaultValues,
   persoById,
-  persoColors,
+  persoHref,
   persoPrice,
   persoSummary,
-  PERSO_STRIP,
-  type PersoOption,
+  valuesFromHash,
   type PersoValues,
 } from "@/lib/perso";
-import { formatPrice } from "@/lib/site";
+import { setPrenom, usePrenom } from "@/lib/prenom";
+import { shortPrice } from "@/lib/site";
+import Field from "./Field";
+import Stage from "./Stage";
 
-// three.js reste hors du premier chargement de la page.
-const NamePreview = dynamic(() => import("./NamePreview"), { ssr: false });
+const noHash = () => "";
+const watchHash = (cb: () => void) => {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+};
 
-const legendCls = "mb-2.5 font-mono text-[11px] uppercase tracking-wider text-muted";
-
-// Un champ du configurateur, selon le type d'option décrit dans lib/perso.ts.
-function Field({ o, value, onChange, big }: { o: PersoOption; value: string; onChange: (v: string) => void; big: boolean }) {
-  if (o.kind === "text") {
-    const id = `perso-${o.id}`;
-    return (
-      <div>
-        <label htmlFor={id} className="font-mono text-[11px] uppercase tracking-wider text-muted">
-          {o.label}
-          {o.optional && <span className="normal-case tracking-normal"> (facultatif)</span>}
-        </label>
-        <input
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value.replace(PERSO_STRIP, "").slice(0, o.max))}
-          placeholder={o.placeholder}
-          maxLength={o.max}
-          className={`mt-2.5 w-full rounded-xl border border-line-strong bg-panel-2 px-4 outline-none transition placeholder:text-fg/25 focus:border-accent ${
-            big ? "py-3.5 text-2xl font-medium tracking-tight" : "py-3 text-[15px]"
-          }`}
-        />
-        <p className="mt-2 font-mono text-[11px] text-muted">
-          {value.length}/{o.max} caractères · {o.hint ?? "lettres, chiffres et accents"}
-        </p>
-      </div>
-    );
-  }
-  if (o.kind === "color") {
-    return (
-      <fieldset>
-        <legend className={legendCls}>
-          {o.label} · <span className="text-fg">{value}</span>
-        </legend>
-        <div className="flex flex-wrap gap-2">
-          {persoColors.map((c) => (
-            <label key={c.name} className="cursor-pointer" title={c.name}>
-              <input type="radio" name={o.id} value={c.name} checked={value === c.name} onChange={() => onChange(c.name)} className="peer sr-only" />
-              <span
-                className="block size-8 rounded-full border border-fg/20 ring-offset-2 ring-offset-panel transition peer-checked:ring-2 peer-checked:ring-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent-2"
-                style={{ background: c.hex }}
-              />
-              <span className="sr-only">{c.name}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-    );
-  }
-  return (
-    <fieldset>
-      <legend className={legendCls}>{o.label}</legend>
-      <div className={`grid gap-2 ${o.choices.some((c) => c.hint) ? "sm:grid-cols-2" : "grid-cols-3"}`}>
-        {o.choices.map((c) => (
-          <label key={c.id} className="cursor-pointer">
-            <input type="radio" name={o.id} value={c.id} checked={value === c.id} onChange={() => onChange(c.id)} className="peer sr-only" />
-            <span className="block h-full rounded-xl border border-line bg-panel-2 p-3.5 transition peer-checked:border-accent peer-focus-visible:border-accent-2 hover:border-fg/30">
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="font-medium">{c.label}</span>
-                {c.extraCents ? <span className="font-mono text-sm text-accent-2">+{formatPrice(c.extraCents)}</span> : null}
-              </span>
-              {c.hint && <span className="mt-1 block text-[13px] text-muted">{c.hint}</span>}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-// `name` / `onName` : l'atelier de l'accueil garde le prénom quand on passe d'un objet à l'autre.
-export default function Customizer({ productId, name = "", onName }: { productId: string; name?: string; onName?: (name: string) => void }) {
+// `page` : la fiche complète (/personnalisation/[id]) ; sinon l'atelier de l'accueil, un peu plus compact.
+export default function Customizer({ productId, page = false }: { productId: string; page?: boolean }) {
   const product = persoById(productId)!;
-  const firstOption = product.options.find((o) => o.kind === "text");
-  const firstText = firstOption?.id;
-  const [values, setValues] = useState<PersoValues>(() => {
-    const v = defaultValues(product);
-    if (firstOption?.kind === "text") v[firstOption.id] = name.slice(0, firstOption.max);
-    return v;
-  });
-  // L'aperçu 3D (three.js) ne se charge qu'à l'approche de l'écran.
-  const previewBox = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    const el = previewBox.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "400px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const [added, setAdded] = useState(false);
+  const main = product.options.find((o) => o.kind === "text");
+  const prenom = usePrenom();
+  // Lien partagé ou « Modifier » du panier : les réglages sont dans l'adresse, après le #.
+  const hash = useSyncExternalStore(watchHash, () => (page ? window.location.hash : ""), noHash);
+  const [edits, setEdits] = useState<PersoValues>({});
+  const [missing, setMissing] = useState<string | null>(null);
+  const [shared, setShared] = useState(false);
+  const form = useRef<HTMLDivElement>(null);
+
+  const linked = hash.length > 1 ? valuesFromHash(product, hash) : {};
+  const mine: PersoValues = main?.kind === "text" && main.mine && prenom ? { [main.id]: prenom.slice(0, main.max).trimEnd() } : {};
+  const values: PersoValues = { ...defaultValues(product), ...mine, ...linked, ...edits };
+  const ready = checkValues(product, values), price = persoPrice(product, values);
 
   const set = (id: string, v: string) => {
-    setValues((prev) => ({ ...prev, [id]: v }));
-    setAdded(false);
-    if (id === firstText) onName?.(v);
+    setEdits((prev) => ({ ...prev, [id]: v }));
+    setMissing(null);
+    setShared(false);
+    if (id === main?.id && main.kind === "text" && main.mine) setPrenom(v);
   };
-  const ready = checkValues(product, values);
-  const price = persoPrice(product, values);
-  const quoteHref = `/demande?type=sur-mesure&perso=${encodeURIComponent(
-    `Personnalisation : ${product.short.toLowerCase()} ${persoSummary(product, values)}${size ? `, environ ${size.w} × ${size.h} mm` : ""}. Ce que je voudrais en plus : `,
-  )}`;
-  const pv = product.preview;
-  const read = (id?: string) => (id ? (values[id] ?? "").trim() : "");
 
   function add() {
-    if (!ready) return;
-    addToCart(product.slug, "", 1, ready);
-    setAdded(true);
+    if (!ready) {
+      // On dit ce qui manque et on y amène, plutôt qu'un bouton grisé sans explication.
+      const o = product.options.find((x) => (x.kind === "text" && !x.optional && !values[x.id]?.trim()) || (x.kind === "voice" && !values[x.id]));
+      setMissing(o?.id ?? null);
+      const el = form.current?.querySelector<HTMLElement>(`[data-champ="${o?.id}"]`);
+      el?.querySelector<HTMLElement>("[data-voix], input")?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      return;
+    }
+    addToCart(product.slug, "", 1, ready, { name: product.name, cents: price });
+    setCartOpen(true);
+    // La photo du panier est prise sur l'objet lui-même, une fois le panneau ouvert.
+    setTimeout(async () => {
+      const kit = await loadKit(), img = await kit?.rt.snapshot(product, ready, 320);
+      if (img) setCartImage(product.slug, ready, img);
+    }, 420);
   }
 
+  async function share() {
+    const url = new URL(persoHref(product, checkValues(product, values) ?? values), window.location.origin).href;
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: `${product.name} · Yris`, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setShared(true);
+      }
+    } catch {
+      // Partage annulé : rien à faire.
+    }
+  }
+
+  // Sur téléphone, le prix et le bouton restent en bas de l'écran tant que le vrai bouton n'est pas visible.
+  const buy = useRef<HTMLDivElement>(null), root = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState(false);
+  useEffect(() => {
+    let inside = false, near = false;
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) {
+        if (e.target === root.current) inside = e.isIntersecting;
+        else near = e.isIntersecting || e.boundingClientRect.top < 0;
+      }
+      setBar(inside && !near);
+    }, { rootMargin: "0px 0px -20% 0px" });
+    if (root.current) io.observe(root.current);
+    if (buy.current) io.observe(buy.current);
+    return () => io.disconnect();
+  }, []);
+
+  const H = page ? "h1" : "h3";
+  const quote = `/demande?type=sur-mesure&perso=${encodeURIComponent(`${product.name} ${persoSummary(product, values)}. Ce que je voudrais en plus : `)}`;
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr] lg:gap-8">
-      {/* Gauche : les choix, générés depuis la description du produit */}
-      <div className="rounded-2xl border border-line-strong bg-panel p-6 sm:p-8">
-        <div className="space-y-8">
+    <div ref={root} className="lg:grid lg:grid-cols-[1.3fr_1fr] lg:gap-14">
+      {/* L'objet : il reste sous les yeux pendant qu'on règle. */}
+      <div className="sticky top-16 z-20 -mx-5 sm:-mx-8 lg:top-24 lg:mx-0 lg:self-start">
+        <Stage product={product} values={values} className={`h-[42svh] min-h-64 w-full lg:rounded-tile ${page ? "lg:h-[min(720px,calc(100svh-8rem))]" : "lg:h-[min(660px,calc(100svh-8rem))]"}`} />
+      </div>
+
+      <div ref={form} className="pt-7 lg:pt-1">
+        <div className="flex items-start justify-between gap-4">
+          <H className={`titre ${page ? "text-[34px] sm:text-[44px]" : "text-[28px] sm:text-[34px]"}`}>{product.name}</H>
+          <button
+            type="button"
+            onClick={share}
+            aria-label={shared ? "Lien copié" : "Envoyer cet objet à quelqu'un"}
+            title="Envoyer à quelqu'un"
+            className="grid size-11 shrink-0 place-items-center rounded-full text-muted transition hover:bg-panel hover:text-fg focus-visible:outline-3 focus-visible:outline-accent"
+          >
+            {shared ? <Check size={20} className="text-accent" aria-hidden /> : <Share2 size={20} aria-hidden />}
+          </button>
+        </div>
+        <p className="mt-2 max-w-[46ch] text-muted">{product.text}</p>
+        {shared && (
+          <p role="status" className="mt-2 text-[15px] text-accent">
+            Lien copié : il rouvre l&apos;objet avec vos réglages.
+          </p>
+        )}
+
+        <div className="mt-8 space-y-8">
           {product.options.map((o) => (
-            <Field key={o.id} o={o} value={values[o.id] ?? ""} onChange={(v) => set(o.id, v)} big={o.id === firstText} />
+            // Marges de défilement : sur téléphone, le champ s'arrête sous l'objet et au-dessus du bouton d'achat.
+            <div key={o.id} data-champ={o.id} className="scroll-mb-28 scroll-mt-[calc(42svh+5.5rem)] lg:scroll-mt-28">
+              <Field
+                o={o}
+                value={values[o.id] ?? ""}
+                values={values}
+                onChange={(v) => set(o.id, v)}
+                big={o.id === main?.id && main.kind === "text" && !main.optional}
+                error={missing === o.id}
+                tint={product.preview.base}
+              />
+            </div>
           ))}
         </div>
 
-        <div className="mt-9 space-y-4">
-          {added ? (
-            <div role="status" className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-2 text-[15px] font-medium text-accent-2">
-                <Check size={18} aria-hidden /> Ajouté au panier
-              </span>
-              <Link
-                href="/panier"
-                className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-accent-2 to-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:brightness-110"
-              >
-                Voir le panier
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  if (firstText) set(firstText, "");
-                }}
-                className="text-sm text-muted hover:text-fg"
-              >
-                En créer un autre
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={add}
-              disabled={!ready}
-              className="shine inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-accent-2 to-accent px-5 py-3 text-[15px] font-medium text-on-accent shadow-[0_8px_30px_-8px_rgb(74_222_128/0.7),inset_0_1px_0_rgb(255_255_255/0.25)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:from-fg/10 disabled:to-fg/10 disabled:text-muted disabled:shadow-none sm:w-auto"
-            >
-              <ShoppingBag size={17} aria-hidden />
-              {ready ? `Ajouter au panier · ${formatPrice(price)}` : "Remplissez le texte pour commencer"}
+        <div className="mt-10 border-t border-line pt-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <p className="titre text-[34px] tabular-nums" aria-live="polite">
+              {shortPrice(price)}
+            </p>
+            {product.without && <p className="text-[16px] text-muted">{product.without}</p>}
+          </div>
+          <div ref={buy} className="mt-4">
+            <button type="button" onClick={add} className={`${mainBtn} h-15 w-full text-[18px]`}>
+              Ajouter au panier
             </button>
+          </div>
+          {product.warn && (
+            <p className="mt-4 flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-[16px] text-amber-950">
+              <TriangleAlert size={20} className="mt-0.5 shrink-0" aria-hidden /> {product.warn}
+            </p>
           )}
-          <p className="text-sm text-muted">
-            Imprimé à la commande, expédié sous quelques jours. Une autre forme, un logo, plusieurs exemplaires différents ?{" "}
-            <Link href={quoteHref} className="text-accent-2 underline-offset-4 hover:underline">
+          <div className="mt-6">
+            <Reassurance perso />
+          </div>
+          <details className="group mt-7 border-t border-line pt-5" open={page}>
+            <summary className="rond flex list-none items-center justify-between font-semibold">
+              Taille et détails
+              <span className="text-2xl font-normal leading-none text-muted transition-transform group-open:rotate-45" aria-hidden>
+                +
+              </span>
+            </summary>
+            <dl className="mt-4 space-y-3 text-[16px]">
+              {product.specs.map(([k, v]) => (
+                <div key={k} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
+                  <dt className="text-muted">{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+          <p className="mt-6 text-[16px] text-muted">
+            Un logo, une autre taille, dix exemplaires différents ?{" "}
+            <Link href={quote} className="font-medium text-accent underline-offset-4 hover:underline">
               Demandez un devis gratuit
             </Link>
-            .
           </p>
         </div>
       </div>
 
-      {/* Droite : l'aperçu en direct */}
-      <div ref={previewBox} data-preview className="grid-bg relative order-first aspect-[4/3] overflow-hidden rounded-2xl border border-line-strong bg-panel sm:aspect-[16/10] lg:sticky lg:top-24 lg:order-none lg:aspect-auto lg:h-[min(600px,calc(100vh-8rem))] lg:self-start">
-        <div className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto h-56 max-w-sm rounded-full bg-accent/10 blur-[90px]" />
-        {pv ? (
-          near && (
-            <NamePreview
-              input={{
-                model: pv.model,
-                text: read(pv.text) || pv.sample,
-                text2: read(pv.text2) || pv.sample2 || "",
-                note: read(pv.note),
-                shape: pv.fixedShape ?? read(pv.shape),
-                size: read(pv.size),
-              }}
-              label={`Aperçu 3D : ${product.name} « ${read(pv.text) || pv.sample} »`}
-              baseColor={colorHex(values[pv.base])}
-              textColor={colorHex(values[pv.letters])}
-              onSize={setSize}
-            />
-          )
-        ) : (
-          <p className="absolute inset-0 grid place-items-center px-8 text-center text-sm text-muted">{product.text}</p>
-        )}
-        {pv && (
-          <div className="pointer-events-none absolute left-4 top-4 flex flex-wrap gap-2 font-mono text-[11px]">
-            <span className="rounded-md border border-line bg-panel-2/80 px-2.5 py-1 text-muted backdrop-blur">Aperçu en direct</span>
-            {size && (
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2/80 px-2.5 py-1 text-fg/80 backdrop-blur">
-                <Ruler size={12} aria-hidden /> ≈ {size.w} × {size.h} mm
-              </span>
-            )}
-          </div>
-        )}
-        {pv && <p className="pointer-events-none absolute bottom-4 left-4 hidden font-mono sm:block text-[11px] text-muted">Glissez pour le faire tourner</p>}
+      <div
+        aria-hidden={!bar}
+        inert={!bar}
+        className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl transition-transform duration-300 lg:hidden ${bar ? "" : "translate-y-full"}`}
+      >
+        <div className="mx-auto flex max-w-xl items-center gap-4">
+          <span className="titre text-[24px] tabular-nums">{shortPrice(price)}</span>
+          <button type="button" onClick={add} className={`${mainBtn} flex-1`}>
+            Ajouter au panier
+          </button>
+        </div>
       </div>
     </div>
   );

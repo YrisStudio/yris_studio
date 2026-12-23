@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Clock, Sparkles, Truck } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import BuyBox from "./BuyBox";
 import Gallery from "./Gallery";
 import { ProductColorProvider } from "./ProductColor";
+import Reassurance from "@/components/Reassurance";
 import { ProductCard } from "@/components/sections";
-import { Container, Mono } from "@/components/ui";
+import { Container, lineBtn } from "@/components/ui";
 import { getProduct, getProducts } from "@/lib/products";
 import { tactical } from "@/lib/fonts";
-import { categoryLabel, formatPrice, shopHref, site, subcategoryLabel } from "@/lib/site";
+import { shortPrice, site } from "@/lib/site";
 
 // Fiches préparées à l'avance pour chaque article, rafraîchies toutes les 5 minutes et dès
 // qu'un article change dans le gestionnaire. Un nouvel article est préparé à sa première visite.
@@ -34,22 +35,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const product = await getProduct(slug);
   if (!product) notFound();
 
-  const all = await getProducts();
-  const related = [...all.filter((p) => p.category === product.category && p.slug !== slug), ...all.filter((p) => p.category !== product.category)].slice(0, 3);
-  const facts = [
-    {
-      icon: Clock,
-      label: product.stockQty > 0 ? "Disponibilité" : "Fabrication",
-      value:
-        product.stockQty > 0
-          ? "En stock, expédié sous 24 h"
-          : product.leadDays
-            ? `${product.leadDays} jour${product.leadDays > 1 ? "s" : ""} ouvré${product.leadDays > 1 ? "s" : ""}`
-            : "Prêt à partir",
-    },
-    { icon: Truck, label: "Réception", value: "Livraison ou retrait" },
-  ];
-
+  // À voir aussi : le même rayon d'abord. L'airsoft et le reste de la boutique ne se mélangent pas.
+  const airsoft = product.category === "Airsoft", all = (await getProducts()).filter((p) => p.slug !== slug && (p.category === "Airsoft") === airsoft);
+  const related = [...all.filter((p) => p.category === product.category), ...all.filter((p) => p.category !== product.category)].slice(0, 4);
   // Données structurées : Google peut afficher le prix dans ses résultats.
   const jsonLd = {
     "@context": "https://schema.org",
@@ -71,85 +59,62 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   return (
     // Article airsoft : style sombre militaire de l'univers airsoft.
-    <div className={product.category === "Airsoft" ? `theme-airsoft ${tactical.variable}` : "theme-light"}>
+    <div className={airsoft ? `theme-airsoft ${tactical.variable}` : undefined}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <Container className="pb-24 pt-8 sm:pt-12">
-        <nav aria-label="Fil d'Ariane" className="mb-6 flex items-center gap-1 text-sm text-muted">
-          <ChevronLeft size={15} aria-hidden />
-          <Link href="/boutique" className="hover:text-fg">
-            Boutique
-          </Link>
-          <span aria-hidden>/</span>
-          <Link href={shopHref(product.category)} className="hover:text-fg">
-            {categoryLabel(product.category)}
-          </Link>
-          {subcategoryLabel(product.category, product.subcategory) && (
-            <>
-              <span aria-hidden>/</span>
-              <Link href={shopHref(product.category, product.subcategory)} className="hover:text-fg">
-                {subcategoryLabel(product.category, product.subcategory)}
-              </Link>
-            </>
-          )}
-        </nav>
+      <Container className="pb-24 lg:pt-6">
+        <Link href={airsoft ? "/airsoft" : "/boutique"} className="mb-5 hidden w-fit items-center gap-1 text-[16px] text-muted transition hover:text-fg lg:inline-flex">
+          <ChevronLeft size={18} aria-hidden /> {airsoft ? "Airsoft" : "Boutique"}
+        </Link>
 
         <ProductColorProvider colors={product.colors}>
-        <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <Gallery photos={product.photos} photosByColor={product.photosByColor} name={product.name} category={product.category} />
-          </div>
+          <div className="lg:grid lg:grid-cols-[1.3fr_1fr] lg:gap-14">
+            <div className="lg:sticky lg:top-24 lg:self-start">
+              <Gallery slug={product.slug} photos={product.photos} photosByColor={product.photosByColor} name={product.name} category={product.category} />
+            </div>
 
-          <div className="lg:pt-2">
-            <Mono>
-              {categoryLabel(product.category)}
-            </Mono>
-            <h1 className="mt-2 text-4xl font-medium tracking-tight sm:text-5xl">{product.name}</h1>
-            <p className={`mt-4 font-mono text-2xl ${product.priceCents === null ? "text-muted" : ""}`}>{formatPrice(product.priceCents)}</p>
-            {product.text && <p className="mt-4 text-[15px] leading-relaxed text-fg/80">{product.text}</p>}
+            <div className="pt-7 lg:pt-2">
+              <h1 className="titre text-[34px] sm:text-[44px]">{product.name}</h1>
+              {product.text && <p className="mt-3 max-w-[46ch] text-muted">{product.text}</p>}
+              {product.priceCents !== null && <p className="titre mt-5 text-[30px] tabular-nums">{shortPrice(product.priceCents)}</p>}
 
-            <BuyBox slug={product.slug} name={product.name} priceCents={product.priceCents} />
+              <BuyBox slug={product.slug} name={product.name} priceCents={product.priceCents} photos={product.photos} photosByColor={product.photosByColor} />
 
-            {/* Articles de la collection « personnalisable » : texte, logo, couleurs à la demande. */}
-            {product.collections.includes("personnalisable") && (
-              <Link
-                href={`/demande?type=sur-mesure&article=${product.slug}&perso=${encodeURIComponent(`${product.name} personnalisé — texte, logo, couleurs : `)}`}
-                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-line-strong px-5 py-3 text-sm font-medium transition hover:border-accent"
-              >
-                <Sparkles size={15} className="text-accent" aria-hidden />
-                Personnaliser
-              </Link>
-            )}
+              {/* Articles de la collection « personnalisable » : texte, logo, couleurs à la demande. */}
+              {product.collections.includes("personnalisable") && (
+                <Link
+                  href={`/demande?type=sur-mesure&article=${product.slug}&perso=${encodeURIComponent(`${product.name} personnalisé : texte, logo, couleurs. `)}`}
+                  className={`${lineBtn} mt-3 w-full`}
+                >
+                  Le faire à votre nom, sur devis
+                </Link>
+              )}
 
-            <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
-              {facts.map((f) => (
-                <div key={f.label} className="flex items-start gap-3 bg-panel-2 p-4">
-                  <f.icon size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-                  <div>
-                    <dt className="font-mono text-[10.5px] uppercase tracking-wider text-muted">{f.label}</dt>
-                    <dd className="mt-0.5 text-sm">{f.value}</dd>
-                  </div>
+              {product.priceCents !== null && (
+                <div className="mt-7">
+                  <Reassurance lead={product.leadDays ?? 0} stock={product.stockQty > 0} />
                 </div>
-              ))}
-            </dl>
+              )}
 
-            {product.description && (
-              <div className="mt-10">
-                <h2 className="font-mono text-[11px] uppercase tracking-wider text-muted">Description</h2>
-                <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-fg/85">{product.description}</p>
-              </div>
-            )}
+              {product.description && (
+                <div className="mt-8 border-t border-line pt-6">
+                  <h2 className="rond text-[17px] font-semibold">Description</h2>
+                  <p className="mt-3 max-w-[60ch] whitespace-pre-line text-muted">{product.description}</p>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
         </ProductColorProvider>
 
         {related.length > 0 && (
           <section className="mt-24">
-            <h2 className="mb-6 text-2xl font-medium tracking-tight">Vous aimerez aussi</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {related.map((p, i) => (
-                <ProductCard key={p.slug} product={p} index={i} showFavorite={false} />
+            <h2 className="titre mb-6 text-[28px] sm:text-[34px]">À voir aussi</h2>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-5 lg:grid-cols-4">
+              {related.map((p) => (
+                <li key={p.slug}>
+                  <ProductCard product={p} />
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
       </Container>

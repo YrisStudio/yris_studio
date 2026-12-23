@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Container } from "@/components/ui";
+import { Container, SecondaryLink } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Désinscription", robots: { index: false } };
@@ -15,16 +14,14 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
     ok = !error;
   }
   return (
-    <div className="theme-light min-h-[60vh]">
-      <Container className="max-w-md py-24 text-center">
-        <h1 className="text-3xl font-medium tracking-tight">{ok ? "C'est fait." : "Lien invalide"}</h1>
-        <p className="mt-3 text-muted">
-          {ok ? "Vous ne recevrez plus la newsletter de Yris Studio. Les emails liés à vos commandes continuent normalement." : "Ce lien de désinscription n'est pas valable. Écrivez-nous et on vous retire tout de suite."}
-        </p>
-        <Link href="/" className="mt-8 inline-flex rounded-lg border border-line-strong px-5 py-2.5 text-sm hover:border-fg">
-          Retour au site
-        </Link>
-      </Container>
-    </div>
+    <Container className="min-h-[60vh] max-w-xl pb-24 pt-20 text-center sm:pt-28">
+      <h1 className="titre text-[38px] sm:text-[52px]">{ok ? "C'est fait." : "Lien invalide"}</h1>
+      <p className="mt-4 text-[18px] text-muted">
+        {ok ? "Vous ne recevrez plus la newsletter de Yris Studio. Les emails liés à vos commandes continuent normalement." : "Ce lien de désinscription n'est pas valable. Écrivez-nous et on vous retire tout de suite."}
+      </p>
+      <div className="mt-8">
+        <SecondaryLink href="/">Retour au site</SecondaryLink>
+      </div>
+    </Container>
   );
 }

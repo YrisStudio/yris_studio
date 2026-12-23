@@ -14,16 +14,10 @@ export const site = {
 export const phoneHref = `tel:${site.phone.replace(/\s/g, "")}`;
 
 export const nav = [
+  { href: "/personnalisation", label: "Personnaliser" },
   { href: "/boutique", label: "Boutique" },
-  { href: "/personnalisation", label: "Personnalisation" },
-  { href: "/#fonctionnement", label: "Fonctionnement" },
-];
-
-// Liens de l'en-tête quand le visiteur est dans l'espace Entreprises.
-export const proNav = [
-  { href: "/entreprises#services", label: "Services" },
-  { href: "/entreprises#avantages", label: "Avantages" },
-  { href: "/boutique", label: "Boutique" },
+  { href: "/demande", label: "Sur mesure" },
+  { href: "/entreprises", label: "Entreprises" },
 ];
 
 // Demande d'un professionnel : lien vers /demande avec le formulaire en mode entreprise.
@@ -41,7 +35,7 @@ export const proServices = [
 
 export const proAdvantages = [
   { title: "Devis sous 48 h", text: "Prix et délai clairs, gratuitement, sur fichier, photo ou cahier des charges." },
-  { title: "Facture à votre société", text: "Raison sociale, SIRET et numéro de TVA sur vos devis et vos factures." },
+  { title: "Facture à votre société", text: "Raison sociale et SIRET sur vos devis et vos factures." },
   { title: "Prix dégressifs", text: "Plus la série est grande, plus le prix unitaire baisse. Remise pour les commandes régulières." },
   { title: "Fichiers confidentiels", text: "Vos plans ne servent qu'à votre commande. Accord de confidentialité signé sur demande." },
   { title: "Commandes récurrentes", text: "Un réassort tous les mois ou tous les trimestres ? On le planifie pour vous." },
@@ -62,7 +56,7 @@ export const proFaq = [
   },
   {
     q: "Comment obtenir une facture au nom de mon entreprise ?",
-    a: "Indiquez la raison sociale (et si besoin le SIRET et le numéro de TVA) dans votre demande ou au moment de commander. Ils figurent sur le devis et sur la facture.",
+    a: "Indiquez la raison sociale et, si besoin, le SIRET dans votre demande ou au moment de commander. Ils figurent sur le devis et sur la facture.",
   },
   {
     q: "Mes fichiers restent-ils confidentiels ?",
@@ -225,20 +219,9 @@ export const shopCategories = [
 ] as const;
 
 export type Category = (typeof shopCategories)[number]["id"];
-export type ShopCategory = (typeof shopCategories)[number];
 
 export const categories: Category[] = shopCategories.map((c) => c.id);
-export const categorySlug = (c: Category) => c.toLowerCase();
 export const categoryLabel = (c: Category) => shopCategories.find((x) => x.id === c)?.label ?? c;
-export const subcategoryLabel = (c: Category, sub: string) =>
-  (shopCategories.find((x) => x.id === c)?.subs as readonly { slug: string; label: string }[] | undefined)?.find((s) => s.slug === sub)?.label ?? "";
-// Lien vers un rayon (et un sous-rayon) de la boutique.
-export const shopHref = (c?: Category | null, sub?: string | null) => {
-  // L'airsoft a sa propre vitrine : ses liens y restent, sans passer par la boutique générale.
-  if (c === "Airsoft") return "/airsoft";
-  const q = new URLSearchParams({ ...(c ? { categorie: categorySlug(c) } : {}), ...(c && sub ? { sous: sub } : {}) }).toString();
-  return `/boutique${q ? `?${q}` : ""}`;
-};
 
 // Article de la boutique (table products, géré dans Gestionnaire → Produits ; voir lib/products.ts).
 export type Product = {
@@ -267,28 +250,26 @@ export type Product = {
   collections: string[];
 };
 
-export const steps = [
-  { title: "Vous envoyez", text: "Un article de la boutique, un fichier 3D, une photo ou juste une description." },
-  { title: "On vous répond", text: "Prix et délai sous 48 heures. Vous validez, ou on ajuste." },
-  { title: "On imprime", text: "Votre pièce est imprimée, vérifiée, puis expédiée ou remise en main propre." },
-];
-
 export const faq = [
   {
-    q: "Quels fichiers puis-je envoyer ?",
-    a: "Les formats STL, 3MF, OBJ et STEP sont les plus pratiques. Pas de fichier ? Une photo avec des mesures suffit souvent pour commencer.",
+    q: "L'objet reçu sera-t-il comme l'aperçu ?",
+    a: "Oui pour la forme, le texte et la taille : l'aperçu 3D est le modèle qu'on imprime. De près, on voit de fines lignes de couches, c'est la signature de l'impression 3D. Les teintes peuvent varier un peu selon votre écran.",
   },
   {
-    q: "Comment est calculé le prix ?",
-    a: "Selon la taille de la pièce, la quantité de matière et le temps d'impression. Le devis est gratuit et sans engagement.",
+    q: "Quand vais-je le recevoir ?",
+    a: "Chaque objet est imprimé après votre commande. La date estimée est affichée à côté du bouton d'achat, et vous recevez un numéro de suivi quand le colis part. Vous pouvez aussi venir le chercher gratuitement.",
   },
   {
-    q: "Les pièces auto résistent-elles à la chaleur ?",
-    a: "Oui : pour l'intérieur d'une voiture, on choisit une matière qui résiste à la chaleur de l'habitacle. Pour une pièce posée en plein soleil sur le tableau de bord, on en parle ensemble avant de l'imprimer.",
+    q: "Et si je me suis trompé de prénom ?",
+    a: "Répondez vite à l'email de confirmation : tant que l'impression n'est pas lancée, on corrige sans frais. Un objet fait à votre nom ne peut pas être repris, mais s'il arrive avec un défaut, on le réimprime ou on vous rembourse.",
   },
   {
     q: "Comment se passe le paiement ?",
-    a: "Les articles de la boutique se paient en ligne par carte bancaire, Apple Pay ou Google Pay, au moment de la commande. Pour une pièce sur mesure, on vous envoie le lien de paiement une fois le devis validé, avant de lancer l'impression.",
+    a: "Par carte bancaire, Apple Pay ou Google Pay, sur la page sécurisée de Stripe. On ne voit jamais votre numéro de carte. Pour une pièce sur mesure, on vous envoie le lien de paiement une fois le devis accepté.",
+  },
+  {
+    q: "Je peux vous envoyer mon propre fichier ?",
+    a: "Oui : STL, 3MF, OBJ ou STEP. Sans fichier, une photo avec des mesures suffit souvent. Le devis est gratuit et sans engagement, sous 48 heures.",
   },
 ];
 
@@ -299,6 +280,9 @@ export function formatPrice(cents: number | null) {
   if (cents === null) return "Sur devis";
   return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
 }
+
+// Prix d'une vitrine ou d'un bouton : « 14 € », « 9,50 € ». Le panier et les factures gardent toujours les centimes.
+export const shortPrice = (cents: number | null) => formatPrice(cents).replace(/,00(?=\s*€)/, "");
 
 // Statuts d'une commande, dans l'ordre du suivi. « annulée » est à part.
 export const orderStatuses = ["reçue", "devis envoyé", "en impression", "terminée", "annulée"] as const;

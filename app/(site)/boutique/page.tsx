@@ -1,79 +1,74 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CategoryGlyph } from "@/components/Art";
-import { FinalCta } from "@/components/sections";
-import { Container, Eyebrow } from "@/components/ui";
+import { ArrowRight } from "lucide-react";
+import PersoCard from "@/components/PersoCard";
+import { FinalCta, ProductCard } from "@/components/sections";
+import { Container } from "@/components/ui";
+import { persoProducts } from "@/lib/perso";
 import { getProducts } from "@/lib/products";
-import { formatPrice } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Boutique",
-  description: "Tous nos articles imprimés en 3D à la commande : accessoires, décoration, bureau, airsoft et pièces sur mesure.",
+  description: "Tous nos articles imprimés en 3D à la commande : cadeaux à votre nom, accessoires, décoration et bureau.",
 };
 
 // Page préparée à l'avance, rafraîchie toutes les 5 minutes et dès qu'un article change
-// dans le gestionnaire. Une seule grille : tous les articles en vente, dans l'ordre choisi.
+// dans le gestionnaire. Une seule grille, sans filtre : photo, nom, prix, bouton.
 export const revalidate = 300;
 
 export default async function BoutiquePage() {
-  const products = await getProducts();
+  const all = await getProducts();
+  // L'airsoft a son propre univers : ses articles sont sur /airsoft, un bandeau y mène.
+  const products = all.filter((p) => p.category !== "Airsoft"), airsoft = all.filter((p) => p.category === "Airsoft");
+  const stars = persoProducts.filter((p) => p.star), others = persoProducts.length - stars.length;
+  // La dernière tuile prend toute la place qui reste sur la ligne, à 2 colonnes (téléphone) comme à 4.
+  const n = products.length + stars.length, rest = `${n % 2 ? "col-span-1" : "col-span-2"} ${["lg:col-span-4", "lg:col-span-3", "lg:col-span-2", "lg:col-span-1"][n % 4]}`;
 
   return (
     <>
-      <section className="grid-bg relative overflow-hidden pb-8 pt-10 sm:pt-14">
-        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-60 max-w-3xl rounded-full bg-fg/[0.05] blur-[140px]" />
-        <Container className="relative animate-rise">
-          <Eyebrow>Boutique</Eyebrow>
-          <h1 className="mt-4 text-4xl font-medium tracking-tight sm:text-5xl">Imprimé à la commande.</h1>
-          <p className="mt-3 max-w-md text-[15px] text-muted">Chaque article est imprimé pour vous, dans la couleur de votre choix.</p>
-        </Container>
-      </section>
+      <Container className="pb-20 pt-10 sm:pb-28 sm:pt-16">
+        <h1 className="titre text-[42px] sm:text-[68px]">Boutique</h1>
+        <p className="mt-4 max-w-xl text-[18px] text-muted">Rien n&apos;attend dans un entrepôt : chaque article est imprimé pour vous, dans la couleur de votre choix.</p>
 
-      <section className="theme-light pb-28 pt-10">
-        <Container>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
-            {products.length} article{products.length > 1 ? "s" : ""}
-          </p>
-          {products.length ? (
-            <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {products.map((p) => (
-                <li key={p.slug} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-panel-2 transition hover:-translate-y-0.5 hover:border-line-strong">
-                  <Link href={`/boutique/${p.slug}`} tabIndex={-1} aria-hidden className="block overflow-hidden">
-                    {p.photos[0] ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- rendus statiques ou photos Supabase Storage
-                      <img
-                        src={p.photos[0]}
-                        alt=""
-                        loading="lazy"
-                        className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
-                    ) : (
-                      <CategoryGlyph category={p.category} className="aspect-square w-full rounded-none border-0" />
-                    )}
-                  </Link>
-                  <div className="flex flex-1 items-end justify-between gap-4 p-5">
-                    <div className="min-w-0">
-                      <h2 className="text-lg font-medium tracking-tight">{p.name}</h2>
-                      <p className={`mt-1 font-mono text-sm ${p.priceCents === null ? "text-muted" : "text-fg"}`}>{formatPrice(p.priceCents)}</p>
-                    </div>
-                    <Link
-                      href={`/boutique/${p.slug}`}
-                      aria-label={`Voir ${p.name}`}
-                      className="shrink-0 rounded-lg border border-line-strong bg-panel-2 px-4 py-2 text-sm font-medium transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
-                    >
-                      Voir
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-6 rounded-2xl border border-dashed border-line-strong p-10 text-center text-muted">
-              Aucun article en vente pour le moment.
-            </p>
-          )}
-        </Container>
-      </section>
+        <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-9 sm:mt-14 sm:gap-x-5 sm:gap-y-12 lg:grid-cols-4">
+          {products.map((p) => (
+            <li key={p.slug}>
+              <ProductCard product={p} />
+            </li>
+          ))}
+          {stars.map((p) => (
+            <li key={p.id}>
+              <PersoCard product={p} shop />
+            </li>
+          ))}
+          <li className={rest}>
+            <Link
+              href="/personnalisation"
+              className="group flex h-full min-h-60 flex-col justify-between gap-10 rounded-tile bg-cta p-7 text-on-cta transition hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-9"
+            >
+              <span className="titre max-w-[14ch] text-[26px] sm:text-[34px]">{others} autres objets à votre nom</span>
+              <ArrowRight size={28} className="transition-transform group-hover:translate-x-1" aria-hidden />
+            </Link>
+          </li>
+        </ul>
+
+        {airsoft.length > 0 && (
+          <Link href="/airsoft" className="group relative isolate mt-16 flex min-h-72 items-end overflow-hidden rounded-tile bg-[#0c0e0a] p-7 text-white sm:mt-20 sm:min-h-90 sm:p-10">
+            {/* eslint-disable-next-line @next/next/no-img-element -- photo libre de droit, déjà optimisée */}
+            <img src="/airsoft/hero.webp" alt="" loading="lazy" className="absolute inset-0 -z-20 size-full object-cover object-[50%_20%] opacity-90 transition-transform duration-1000 group-hover:scale-[1.03]" />
+            <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 to-black/5" />
+            <span className="flex w-full flex-wrap items-end justify-between gap-4">
+              <span>
+                <span className="titre block text-[34px]">Airsoft</span>
+                <span className="mt-1 block text-white/80">
+                  Holsters, porte-chargeurs et accessoires de terrain : {airsoft.length} article{airsoft.length > 1 ? "s" : ""}.
+                </span>
+              </span>
+              <ArrowRight className="transition-transform group-hover:translate-x-1" aria-hidden />
+            </span>
+          </Link>
+        )}
+      </Container>
       <FinalCta />
     </>
   );

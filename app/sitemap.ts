@@ -1,7 +1,20 @@
 import type { MetadataRoute } from "next";
 import { persoProducts } from "@/lib/perso";
+import { getProducts } from "@/lib/products";
 import { site } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return ["","/boutique", "/personnalisation", ...persoProducts.map((p) => `/personnalisation/${p.id}`), "/entreprises", "/airsoft", "/demande", "/signaler"].map((path) => ({ url: `${site.url}${path}` }));
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  return [
+    "",
+    "/personnalisation",
+    ...persoProducts.map((p) => `/personnalisation/${p.id}`),
+    "/boutique",
+    ...(await getProducts()).map((p) => `/boutique/${p.slug}`),
+    "/demande",
+    "/entreprises",
+    "/airsoft",
+    "/signaler",
+  ].map((path) => ({ url: `${site.url}${path}` }));
 }

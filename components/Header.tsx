@@ -4,123 +4,133 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, ShoppingBag, UserRound, X } from "lucide-react";
-import { cartCount, useCart } from "@/lib/cart";
-import { useEspace, type Espace } from "@/lib/espace";
+import { mainBtn } from "@/components/ui";
+import { cartCount, setCartOpen, useCart } from "@/lib/cart";
+import { useEspace } from "@/lib/espace";
 import { createClient } from "@/lib/supabase/client";
-import { ShopMenu, ShopMenuMobile } from "@/components/ShopMenu";
-import { nav, proNav, proQuoteHref } from "@/lib/site";
+import { nav, phoneHref, proQuoteHref, site } from "@/lib/site";
 
-// Icône panier avec le nombre d'articles (rien tant que le panier est vide).
-function CartLink({ className = "" }: { className?: string }) {
+const icon = "relative grid size-11 place-items-center rounded-full transition hover:bg-fg/[0.06] focus-visible:outline-3 focus-visible:outline-accent";
+
+// Le panier est toujours là : il s'ouvre dans un panneau, sans quitter la page.
+function CartButton() {
   const count = cartCount(useCart());
-  if (!count) return null;
-  return (
-    <Link href="/panier" aria-label={`Panier, ${count} article${count > 1 ? "s" : ""}`} className={`relative p-2 text-fg/80 transition-colors hover:text-white ${className}`}>
-      <ShoppingBag size={18} aria-hidden />
-      <span className="absolute -right-0.5 -top-0.5 grid min-w-[18px] place-items-center rounded-full bg-accent px-1 font-mono text-[10.5px] font-semibold leading-[18px] text-on-accent">
-        {count}
-      </span>
+  const pathname = usePathname();
+  const body = (
+    <>
+      <ShoppingBag size={22} strokeWidth={1.8} aria-hidden />
+      {count > 0 && (
+        // La clé relance l'animation à chaque changement de quantité.
+        <span key={count} className="rond absolute right-0.5 top-0.5 grid min-w-5 animate-[badge_0.4s_cubic-bezier(0.34,1.56,0.64,1)] place-items-center rounded-full bg-cta px-1 text-[12px] font-bold leading-5 text-on-cta tabular-nums">
+          {count}
+        </span>
+      )}
+    </>
+  );
+  const label = count ? `Panier, ${count} article${count > 1 ? "s" : ""}` : "Panier, vide";
+  return pathname === "/panier" ? (
+    <Link href="/panier" aria-label={label} className={icon}>
+      {body}
     </Link>
+  ) : (
+    <button type="button" onClick={() => setCartOpen(true)} aria-label={label} className={icon}>
+      {body}
+    </button>
   );
 }
 
 export default function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const loggedIn = useLoggedIn(pathname);
-  // Espace affiché : imposé par l'accueil de chaque espace, sinon le dernier choisi.
-  const stored = useEspace();
-  const espace: Espace = pathname.startsWith("/entreprises") ? "entreprise" : pathname === "/" ? "particulier" : stored;
-  const pro = espace === "entreprise";
-  const links = pro ? proNav : nav;
-  const quote = pro ? { href: proQuoteHref(), label: "Devis entreprise" } : { href: "/demande", label: "Demander un devis" };
-  const account = loggedIn
-    ? { href: "/compte", label: "Mon compte" }
-    : { href: `/connexion?next=${encodeURIComponent(pathname)}`, label: "Connexion" };
+  // Un professionnel (dernier espace visité) arrive sur le devis entreprise.
+  const pro = useEspace() === "entreprise";
+  const links = nav.map((l) => (l.href === "/demande" && pro ? { ...l, href: proQuoteHref() } : l));
+  const account = loggedIn ? { href: "/compte", label: "Mon compte" } : { href: `/connexion?next=${encodeURIComponent(pathname)}`, label: "Connexion" };
+  const current = (href: string) => (pathname.startsWith(href.split(/[?#]/)[0]) ? "page" : undefined);
+
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  // Menu ouvert : la page derrière ne défile pas.
+  useEffect(() => {
+    document.documentElement.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.documentElement.style.overflow = "";
+    };
+  }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/75 backdrop-blur-xl">
-      {/* Trois colonnes (1fr · auto · 1fr) : les liens sont centrés sur la page, quelle que soit la largeur du logo ou des boutons. */}
-      <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between px-5 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
-        <Link href={pro ? "/entreprises" : "/"} className="flex items-center gap-2.5 justify-self-start font-mono text-sm font-medium tracking-[0.3em]" aria-label="Yris, accueil">
+    <header className={`sticky top-0 z-40 border-b transition-colors duration-300 ${open ? "border-transparent bg-bg" : `bg-bg/90 backdrop-blur-xl ${scrolled ? "border-line" : "border-transparent"}`}`}>
+      {/* Trois colonnes (1fr · auto · 1fr) : les liens restent centrés sur la page. */}
+      <div className="mx-auto grid h-16 w-full max-w-[1200px] grid-cols-[1fr_auto] items-center px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
+        <Link href="/" className="rond flex items-center gap-2.5 justify-self-start text-[21px] font-bold tracking-[-0.03em]" aria-label="Yris, accueil">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/yris-mark-transparent.svg" alt="" width={18} height={18} className="h-[18px] w-auto" />
-          YRIS
+          <img src="/brand/yris-mark-transparent.svg" alt="" width={22} height={22} className="h-[22px] w-auto" />
+          Yris
         </Link>
 
-        <nav aria-label="Navigation principale" className="hidden items-center gap-5 whitespace-nowrap text-sm text-fg/80 md:flex lg:gap-8">
-          {links.map((item) =>
-            item.href === "/boutique" ? (
-              <ShopMenu key={item.href} active={pathname.startsWith("/boutique") || pathname === "/airsoft"} />
-            ) : (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={pathname === item.href ? "page" : undefined}
-                className="transition-colors hover:text-white aria-[current=page]:text-white"
-              >
-                {item.label}
-              </Link>
-            ),
-          )}
+        <nav aria-label="Navigation principale" className="hidden items-center gap-1 whitespace-nowrap text-[16px] font-medium md:flex">
+          {links.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              aria-current={current(l.href)}
+              className="rounded-full px-3.5 py-2 text-muted transition hover:text-fg aria-[current=page]:bg-fg/[0.06] aria-[current=page]:text-fg lg:px-4"
+            >
+              {l.label}
+            </Link>
+          ))}
         </nav>
 
-        <div className="hidden items-center gap-2 justify-self-end md:flex">
-          <CartLink />
+        <div className="flex items-center gap-0.5 justify-self-end">
           {loggedIn !== null && (
-            <Link
-              href={account.href}
-              aria-label={account.label}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm text-fg/80 transition-colors hover:text-white lg:px-3"
-            >
-              <UserRound size={16} aria-hidden />
-              {/* Écran moyen : l'icône seule, pour que tout tienne sur une ligne. */}
-              <span className="hidden lg:inline">{account.label}</span>
+            <Link href={account.href} aria-label={account.label} title={account.label} className={`${icon} hidden md:grid`}>
+              <UserRound size={22} strokeWidth={1.8} aria-hidden />
             </Link>
           )}
-          {/* Aura daisyUI : une lueur verte tourne autour du bouton (couleur donnée par .nav-aura). */}
-          <div className="aura nav-aura">
-            <Link
-              href={quote.href}
-              className="block whitespace-nowrap rounded-lg bg-panel-2 px-4 py-2 text-sm text-fg transition-colors hover:bg-[#222220]"
-            >
-              {quote.label}
-            </Link>
-          </div>
-        </div>
-
-        <div className="flex items-center md:hidden">
-          <CartLink />
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-controls="menu-mobile"
-          aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
-          className="-mr-2 p-2 md:hidden"
-        >
-          {open ? <X size={20} /> : <Menu size={20} />}
-        </button>
+          <CartButton />
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls="menu-mobile"
+            aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+            className={`${icon} -mr-2 md:hidden`}
+          >
+            {open ? <X size={24} strokeWidth={1.8} /> : <Menu size={24} strokeWidth={1.8} />}
+          </button>
         </div>
       </div>
 
       {open && (
-        <nav id="menu-mobile" aria-label="Navigation mobile" className="h-[calc(100dvh-4rem)] overflow-y-auto bg-bg px-6 pb-10 pt-6 md:hidden">
-          {[...links, quote, ...(loggedIn !== null ? [account] : [])].map((item) =>
-            item.href === "/boutique" ? (
-              <ShopMenuMobile key={item.href} onNavigate={() => setOpen(false)} />
-            ) : (
+        <div id="menu-mobile" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)} className="flex h-[calc(100dvh-4rem)] flex-col overflow-y-auto bg-bg px-5 pb-8 pt-4 md:hidden">
+          <nav aria-label="Navigation mobile" className="flex flex-col">
+            {[...links, { href: "/airsoft", label: "Airsoft" }, ...(loggedIn !== null ? [account] : [])].map((l, i) => (
               <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className="block border-b border-line py-4 text-2xl font-medium tracking-tight"
+                key={l.label}
+                href={l.href}
+                className="titre animate-[rise_0.5s_cubic-bezier(0.22,1,0.36,1)_both] py-3 text-[34px]"
+                style={{ animationDelay: `${i * 35}ms` }}
               >
-                {item.label}
+                {l.label}
               </Link>
-            ),
-          )}
-        </nav>
+            ))}
+          </nav>
+          <div className="mt-auto pt-10">
+            <Link href="/#personnaliser" className={`${mainBtn} w-full`}>
+              Commencer à personnaliser
+            </Link>
+            <p className="mt-5 flex flex-col gap-1 text-center text-muted">
+              <a href={phoneHref}>{site.phone}</a>
+              <a href={`mailto:${site.email}`}>{site.email}</a>
+            </p>
+          </div>
+        </div>
       )}
     </header>
   );

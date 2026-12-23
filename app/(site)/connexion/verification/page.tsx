@@ -10,12 +10,10 @@ export const metadata: Metadata = { title: "Vérification", robots: { index: fal
 export default async function VerificationPage() {
   if (!(await getUser())) redirect("/connexion?next=/admin");
   return (
-    <div className="theme-light min-h-[70vh]">
-      <Container className="max-w-sm py-20">
-        <h1 className="text-3xl font-medium tracking-tight">Vérification</h1>
-        <p className="mt-2 text-muted">Ouvrez votre appli d&apos;authentification et saisissez le code à 6 chiffres affiché pour Yris.</p>
-        <MfaChallenge />
-      </Container>
-    </div>
+    <Container className="min-h-[70vh] max-w-md pb-24 pt-16 sm:pt-24">
+      <h1 className="titre text-[38px] sm:text-[52px]">Vérification</h1>
+      <p className="mt-3 text-[18px] text-muted">Ouvrez votre appli d&apos;authentification et saisissez le code à 6 chiffres affiché pour Yris.</p>
+      <MfaChallenge />
+    </Container>
   );
 }

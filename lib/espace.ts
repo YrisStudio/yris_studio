@@ -9,18 +9,25 @@ export type Espace = "particulier" | "entreprise";
 
 const KEY = "yris-espace";
 const listeners = new Set<() => void>();
+let cache: Espace | null = null;
 
 function read(): Espace {
+  if (cache) return cache;
   try {
-    return localStorage.getItem(KEY) === "entreprise" ? "entreprise" : "particulier";
+    cache = localStorage.getItem(KEY) === "entreprise" ? "entreprise" : "particulier";
   } catch {
-    return "particulier";
+    cache = "particulier";
   }
+  return cache;
 }
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
-  const onStorage = (e: StorageEvent) => e.key === KEY && cb();
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== KEY) return;
+    cache = null;
+    cb();
+  };
   window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(cb);
@@ -31,11 +38,12 @@ function subscribe(cb: () => void) {
 export const useEspace = () => useSyncExternalStore(subscribe, read, () => "particulier" as Espace);
 
 export function setEspace(e: Espace) {
+  if (read() === e) return;
+  cache = e;
   try {
-    if (read() === e) return;
     localStorage.setItem(KEY, e);
   } catch {
-    return;
+    // Navigation privée stricte : le choix vit le temps de la page.
   }
   listeners.forEach((l) => l());
 }

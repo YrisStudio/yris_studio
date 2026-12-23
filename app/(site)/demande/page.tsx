@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Container, Eyebrow } from "@/components/ui";
+import { Container } from "@/components/ui";
 import RequestForm from "./RequestForm";
 import { getProducts } from "@/lib/products";
 import { companyFromMeta, proServices, requestTypes, site, type RequestType } from "@/lib/site";
@@ -48,42 +48,34 @@ export default async function DemandePage({
         : undefined;
 
   return (
-    <section className="grid-bg relative overflow-hidden pb-24 pt-10 sm:pt-28">
-      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-80 max-w-3xl rounded-full bg-fg/[0.05] blur-[140px]" />
-      <Container className="relative max-w-[680px]">
-        <div className="text-center">
-          <Eyebrow>{pro ? "Devis entreprise" : "Devis gratuit"}</Eyebrow>
-          <h1 className="mt-5 text-4xl font-medium tracking-tight sm:mt-6 sm:text-6xl">
-            {pro ? "Parlons de votre projet." : "Parlons de votre pièce."}
-          </h1>
-          <p className="mx-auto mt-4 max-w-md text-[15px] text-muted">
-            {pro
-              ? "Gratuit et sans engagement, réponse sous 48 heures. Le devis est établi au nom de votre société."
-              : "Sans engagement, réponse sous 48 heures."}
-          </p>
-        </div>
-        <div className="mt-8 rounded-2xl border border-line-strong bg-panel p-5 sm:mt-12 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)] sm:p-8">
-          <RequestForm
-            key={here}
-            initialType={initialType}
-            initialArticle={product?.slug}
-            orderable={products.filter((p) => p.priceCents !== null).map((p) => ({ slug: p.slug, name: p.name, priceCents: p.priceCents }))}
-            initialDetails={initialDetails}
-            user={formUser}
-            loginHref={loginHref}
-            requireLogin={requireLogin}
-            initialPro={pro}
-            company={company}
-          />
-        </div>
-        <p className="mt-6 text-center text-sm text-muted">
-          Un fichier de plus de 50 Mo ? Écrivez-nous à{" "}
-          <a href={`mailto:${site.email}`} className="text-accent-2 hover:text-white">
-            {site.email}
-          </a>
-          .
-        </p>
-      </Container>
-    </section>
+    <Container className="max-w-3xl pb-24 pt-10 sm:pt-16">
+      <h1 className="titre text-[42px] sm:text-[68px]">{pro ? "Parlons de votre projet" : "Parlons de votre pièce"}</h1>
+      <p className="mt-4 max-w-xl text-[18px] text-muted">
+        {pro
+          ? "Devis gratuit sous 48 heures, au nom de votre société."
+          : "Un fichier, une photo, même de la pièce cassée, ou quelques mots. Devis gratuit sous 48 heures."}
+      </p>
+      <div className="mt-12">
+        <RequestForm
+          key={here}
+          initialType={initialType}
+          initialArticle={product?.slug}
+          orderable={products.filter((p) => p.priceCents !== null).map((p) => ({ slug: p.slug, name: p.name, priceCents: p.priceCents }))}
+          initialDetails={initialDetails}
+          user={formUser}
+          loginHref={loginHref}
+          requireLogin={requireLogin}
+          initialPro={pro}
+          company={company}
+        />
+      </div>
+      <p className="mt-8 text-center text-[15px] text-muted">
+        Un fichier de plus de 50 Mo ? Écrivez-nous à{" "}
+        <a href={`mailto:${site.email}`} className="text-fg underline underline-offset-3 hover:text-accent">
+          {site.email}
+        </a>
+        .
+      </p>
+    </Container>
   );
 }

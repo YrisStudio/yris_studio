@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Settings } from "lucide-react";
-import { Container } from "@/components/ui";
-import SettingsForm, { field, label } from "./SettingsForm";
+import { ChevronLeft } from "lucide-react";
+import { Container, fieldCls as field, labelCls as label } from "@/components/ui";
+import SettingsForm from "./SettingsForm";
 import { updateCompany, updateEmail, updateName, updatePassword } from "./actions";
 import { CompanyFields } from "@/components/CompanyFields";
 import { companyFromMeta } from "@/lib/site";
@@ -22,24 +22,12 @@ export default async function ParametresPage() {
   const company = companyFromMeta(user.user_metadata);
 
   return (
-    <>
-      <section className="grid-bg relative overflow-hidden pb-14 pt-16 sm:pt-20">
-        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-64 max-w-3xl rounded-full bg-fg/[0.05] blur-[140px]" />
-        <Container className="relative max-w-[880px] animate-rise">
-          <Link href="/compte" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-fg">
-            <ArrowLeft size={15} aria-hidden />
-            Mon compte
-          </Link>
-          <h1 className="mt-6 flex items-center gap-3 text-4xl font-medium tracking-tight sm:text-5xl">
-            <Settings className="size-9 text-accent" strokeWidth={1.5} aria-hidden />
-            Paramètres
-          </h1>
-          <p className="mt-3 text-[15px] text-muted">Gérez votre profil, votre email et votre mot de passe.</p>
-        </Container>
-      </section>
-
-      <section className="theme-light py-16">
-        <Container className="max-w-[880px] space-y-5">
+    <Container className="max-w-[920px] pb-24 pt-8 sm:pt-12">
+      <Link href="/compte" className="inline-flex items-center gap-1 text-muted transition hover:text-fg">
+        <ChevronLeft size={18} aria-hidden /> Mon compte
+      </Link>
+      <h1 className="titre mt-5 text-[42px] sm:text-[60px]">Paramètres</h1>
+      <div className="mt-10 space-y-4">
           <SettingsForm
             action={updateName}
             title="Prénom ou pseudo"
@@ -69,9 +57,9 @@ export default async function ParametresPage() {
           >
             <div>
               <span className={label}>Adresse actuelle</span>
-              <p className="rounded-lg border border-line bg-panel-2 px-3.5 py-2.5 font-mono text-sm text-muted">{user.email}</p>
+              <p className="rounded-2xl bg-bg/60 px-4 py-3 text-muted">{user.email}</p>
               {pendingEmail && (
-                <p className="mt-2 text-sm text-muted">
+                <p className="mt-2 text-[15px] text-muted">
                   En attente de confirmation : <span className="text-fg">{pendingEmail}</span>
                 </p>
               )}
@@ -112,8 +100,7 @@ export default async function ParametresPage() {
               </div>
             </div>
           </SettingsForm>
-        </Container>
-      </section>
-    </>
+      </div>
+    </Container>
   );
 }

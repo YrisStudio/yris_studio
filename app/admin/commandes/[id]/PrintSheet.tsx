@@ -1,5 +1,6 @@
-import { colorHex, persoBySlug, persoLines } from "@/lib/perso";
+import { colorHex, defaultValues, persoBySlug, persoLines } from "@/lib/perso";
 import type { AdminOrder } from "@/lib/orders";
+import PrintFile from "./PrintFile";
 
 // Fiche d'impression : pour chaque objet personnalisé de la commande, exactement ce qu'il faut imprimer
 // (texte, couleurs, choix) et la consigne d'atelier du modèle. Rien à deviner pour l'atelier.
@@ -11,14 +12,14 @@ export default function PrintSheet({ items }: { items: NonNullable<AdminOrder["i
       // Commandes passées avant le moteur : le prénom et « Fond / Lettres » étaient rangés à part.
       const legacy = i as typeof i & { perso?: string };
       const opts = i.opts ?? (legacy.perso ? { texte: legacy.perso, fond: i.color.split(" / ")[0], lettres: i.color.split(" / ")[1] } : null);
-      return opts ? { item: i, product: p, lines: persoLines(p, opts) } : null;
+      return opts ? { item: i, product: p, lines: persoLines(p, opts), values: { ...defaultValues(p), ...opts } } : null;
     })
     .filter((x) => x !== null);
   if (!perso.length) return null;
 
   return (
     <ol className="space-y-3">
-      {perso.map(({ item, product, lines }, n) => (
+      {perso.map(({ item, product, lines, values }, n) => (
         <li key={n} className="rounded-md border border-line bg-bg/50 p-3">
           <p className="flex flex-wrap items-baseline justify-between gap-2 text-[13.5px] font-medium">
             <span>{product.name}</span>
@@ -35,6 +36,7 @@ export default function PrintSheet({ items }: { items: NonNullable<AdminOrder["i
               </div>
             ))}
           </dl>
+          <PrintFile slug={item.slug} values={values} />
           {product.print && <p className="mt-2.5 border-t border-line pt-2 text-[12px] text-muted">{product.print}</p>}
         </li>
       ))}

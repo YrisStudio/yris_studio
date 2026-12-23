@@ -1,25 +1,27 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { CheckCircle2, LoaderCircle, Lock, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { CheckCircle2, LoaderCircle, Lock } from "lucide-react";
 import { checkout, checkPromo, type CheckoutState } from "./actions";
-import { ClientChoice, CompanyFields } from "@/components/CompanyFields";
-import { useEspace } from "@/lib/espace";
 import { CategoryGlyph } from "@/components/Art";
-import { clearCart, MAX_QTY, setQty, useCart } from "@/lib/cart";
+import { cartLine, Stepper } from "@/components/CartDrawer";
+import { ClientChoice, CompanyFields } from "@/components/CompanyFields";
+import Delivery from "@/components/Delivery";
+import { fieldCls as field, labelCls as label, mainBtn, PrimaryLink, quietBtn, SecondaryLink } from "@/components/ui";
+import { clearCart, refreshCart, setQty, useCart } from "@/lib/cart";
 import { swatch } from "@/lib/colors";
-import { persoBySlug, persoPrice, persoSummary, valuesKey } from "@/lib/perso";
+import { useEspace } from "@/lib/espace";
+import { persoBySlug, persoPrice, valuesKey } from "@/lib/perso";
 import { formatPrice, type Category, type CompanyInfo } from "@/lib/site";
 
 type CatalogItem = { slug: string; name: string; priceCents: number; photo: string | null; colors: string[]; category: Category };
 
-const field =
-  "w-full rounded-lg border border-line-strong bg-panel-2 px-3.5 py-2.5 text-[15px] text-fg outline-none transition placeholder:text-muted/60 focus:border-accent focus:ring-4 focus:ring-accent/15 aria-[invalid=true]:border-red-500";
-const label = "mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-muted";
+const optional = <span className="font-normal text-muted">(facultatif)</span>;
+const heading = "titre text-[26px] sm:text-[30px]";
 
 function Err({ msg }: { msg?: string }) {
-  return msg ? <p className="mt-1.5 text-sm text-red-600">{msg}</p> : null;
+  return msg ? <p className="mt-1.5 text-[15px] text-red-700">{msg}</p> : null;
 }
 
 export default function CartView({
@@ -38,6 +40,7 @@ export default function CartView({
   user: { name: string; email: string } | null;
 }) {
   const cart = useCart();
+  useEffect(() => refreshCart(catalog), [catalog]);
   const [state, action, pending] = useActionState<CheckoutState, FormData>(checkout, { status: "idle" });
   const [delivery, setDelivery] = useState<"livraison" | "retrait">("livraison");
   // Commande pour une entreprise : la facture est faite au nom de la société.
@@ -75,16 +78,16 @@ export default function CartView({
 
   if (state.status === "success") {
     return (
-      <div role="status" className="py-16 text-center">
-        <CheckCircle2 className="mx-auto size-14 text-accent" strokeWidth={1.5} aria-hidden />
-        <p className="mt-5 text-3xl font-medium tracking-tight">Commande envoyée.</p>
-        {state.ref && <p className="mt-2 font-mono text-sm text-muted">Référence {state.ref}</p>}
+      <div role="status" className="py-12 text-center sm:py-20">
+        <CheckCircle2 className="mx-auto size-16 text-accent" strokeWidth={1.5} aria-hidden />
+        <h1 className="titre mt-5 text-[38px] sm:text-[56px]">Commande envoyée</h1>
+        {state.ref && <p className="mt-3 text-muted">Référence {state.ref}</p>}
         <p className="mx-auto mt-3 max-w-md text-muted">
           Merci ! Vous allez recevoir un email de confirmation. On vous envoie le lien de paiement, puis on lance l&apos;impression.
         </p>
-        <Link href="/boutique" className="mt-8 inline-flex rounded-lg border border-line-strong px-5 py-2.5 text-sm hover:border-fg">
-          Retour à la boutique
-        </Link>
+        <div className="mt-8">
+          <SecondaryLink href="/boutique">Retour à la boutique</SecondaryLink>
+        </div>
       </div>
     );
   }
@@ -92,15 +95,8 @@ export default function CartView({
   const lines = cart
     .map((i) => {
       // Objet personnalisé : le prix dépend des choix (suppléments), le détail vient du moteur.
-      const perso = persoBySlug(i.slug);
-      const product = catalog.find((p) => p.slug === i.slug);
-      return {
-        ...i,
-        product,
-        unit: perso && i.opts ? persoPrice(perso, i.opts) : (product?.priceCents ?? 0),
-        detail: perso && i.opts ? persoSummary(perso, i.opts) : i.color,
-        href: perso ? `/personnalisation/${perso.id}` : `/boutique/${i.slug}`,
-      };
+      const perso = persoBySlug(i.slug), product = catalog.find((p) => p.slug === i.slug), shown = cartLine(i);
+      return { ...i, ...shown, product, perso, img: i.view?.img ?? product?.photo ?? null, unit: perso && i.opts ? persoPrice(perso, i.opts) : (product?.priceCents ?? 0) };
     })
     .filter((l): l is typeof l & { product: CatalogItem } => Boolean(l.product));
   const subtotal = lines.reduce((n, l) => n + l.qty * l.unit, 0);
@@ -110,259 +106,260 @@ export default function CartView({
 
   if (!lines.length) {
     return (
-      <div className="py-20 text-center">
-        <ShoppingBag className="mx-auto size-12 text-muted" strokeWidth={1.5} aria-hidden />
-        <p className="mt-4 text-xl font-medium">Votre panier est vide.</p>
-        <Link href="/boutique" className="mt-6 inline-flex rounded-lg bg-fg px-5 py-2.5 text-sm font-medium text-bg hover:opacity-90">
-          Voir la boutique
-        </Link>
+      <div className="py-12 text-center sm:py-20">
+        <h1 className="titre text-[38px] sm:text-[56px]">Votre panier est vide</h1>
+        <p className="mx-auto mt-4 max-w-md text-[18px] text-muted">Écrivez un prénom, choisissez deux couleurs : le premier objet est prêt en une minute.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <PrimaryLink href="/personnalisation">Commencer à personnaliser</PrimaryLink>
+          <SecondaryLink href="/boutique">Voir la boutique</SecondaryLink>
+        </div>
       </div>
     );
   }
 
+  const total = subtotal + shipping - discount;
   return (
-    <form action={action} className="mt-10 grid gap-10 lg:grid-cols-[1.4fr_1fr]">
-      {cancelled && state.status === "idle" && (
-        <p role="status" className="rounded-lg border border-line-strong bg-panel-2 px-4 py-3 text-sm lg:col-span-2">
-          Paiement annulé : rien n&apos;a été débité. Votre panier est toujours là, vous pouvez réessayer quand vous voulez.
-        </p>
-      )}
-      <input type="hidden" name="items" value={JSON.stringify(lines.map((l) => ({ slug: l.slug, color: l.color, qty: l.qty, opts: l.opts })))} />
-      <input type="text" name="site_web" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+    <>
+      <h1 className="titre text-[42px] sm:text-[60px]">Votre panier</h1>
+      {/* Envoi à la main : React viderait les champs après chaque réponse, même en cas d'erreur à corriger. */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          startTransition(() => action(fd));
+        }}
+        className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-16"
+      >
+        {cancelled && state.status === "idle" && (
+          <p role="status" className="rounded-3xl bg-panel px-5 py-4 lg:col-span-2">
+            Paiement annulé : rien n&apos;a été débité. Votre panier est toujours là, vous pouvez réessayer quand vous voulez.
+          </p>
+        )}
+        <input type="hidden" name="items" value={JSON.stringify(lines.map((l) => ({ slug: l.slug, color: l.color, qty: l.qty, opts: l.opts })))} />
+        <input type="text" name="site_web" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
 
-      <div>
-        <ul className="divide-y divide-line border-y border-line">
-          {lines.map((l) => (
-            <li key={`${l.slug}-${l.color}-${valuesKey(l.opts)}`} className="flex gap-4 py-5">
-              <Link href={l.href} className="block size-24 shrink-0 overflow-hidden rounded-xl border border-line bg-panel">
-                {l.product.photo ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- photo Supabase Storage
-                  <img src={l.product.photo} alt="" className="size-full object-cover" />
-                ) : (
-                  <CategoryGlyph category={l.product.category} className="size-full" />
-                )}
-              </Link>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <Link href={l.href} className="font-medium hover:underline hover:underline-offset-4">
+        <div>
+          <ul className="divide-y divide-line border-y border-line">
+            {lines.map((l) => (
+              <li key={`${l.slug}-${l.color}-${valuesKey(l.opts)}`} className="flex gap-4 py-5 sm:gap-6">
+                <Link href={l.href} tabIndex={-1} aria-hidden className="block size-24 shrink-0 overflow-hidden rounded-3xl bg-panel sm:size-32">
+                  {l.img ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- photo prise par le site ou photo Supabase Storage
+                    <img src={l.img} alt="" className="size-full object-cover" />
+                  ) : (
+                    <CategoryGlyph category={l.product.category} className="size-full" />
+                  )}
+                </Link>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex items-start justify-between gap-4">
+                    <Link href={l.href} className="rond text-[18px] font-semibold leading-snug tracking-[-0.01em] underline-offset-4 hover:underline">
                       {l.product.name}
                     </Link>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted">
-                      {l.product.colors.length > 0 && <span className="size-3 rounded-full border border-black/10" style={{ background: swatch(l.color) }} aria-hidden />}
-                      {l.detail}
-                    </p>
+                    <p className="shrink-0 tabular-nums">{formatPrice(l.qty * l.unit)}</p>
                   </div>
-                  <p className="font-mono text-sm">{formatPrice(l.qty * l.unit)}</p>
+                  <p className="mt-1 text-[15px] leading-snug text-muted">
+                    {l.product.colors.length > 0 && <span className="mr-1.5 inline-block size-3 rounded-full align-[-1px] ring-1 ring-inset ring-black/15" style={{ background: swatch(l.color) }} aria-hidden />}
+                    {l.detail || l.color}
+                  </p>
+                  <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-3">
+                    <Stepper qty={l.qty} name={l.product.name} onChange={(n) => setQty(l.slug, l.color, n, l.opts)} />
+                    <button type="button" onClick={() => setQty(l.slug, l.color, 0, l.opts)} className="text-[15px] text-muted underline-offset-4 hover:text-fg hover:underline">
+                      Retirer
+                    </button>
+                  </div>
                 </div>
-                <div className="mt-auto flex items-center justify-between pt-3">
-                  <div className="flex items-center rounded-lg border border-line-strong" role="group" aria-label={`Quantité de ${l.product.name}`}>
-                    <button type="button" onClick={() => setQty(l.slug, l.color, l.qty - 1, l.opts)} aria-label="Moins" className="p-2 text-muted hover:text-fg">
-                      <Minus size={14} />
-                    </button>
-                    <span className="w-7 text-center font-mono text-sm">{l.qty}</span>
-                    <button
-                      type="button"
-                      onClick={() => setQty(l.slug, l.color, Math.min(MAX_QTY, l.qty + 1), l.opts)}
-                      aria-label="Plus"
-                      className="p-2 text-muted hover:text-fg"
-                    >
-                      <Plus size={14} />
-                    </button>
-                  </div>
-                  <button type="button" onClick={() => setQty(l.slug, l.color, 0, l.opts)} className="inline-flex items-center gap-1 text-sm text-muted hover:text-red-600">
-                    <Trash2 size={14} aria-hidden /> Retirer
+              </li>
+            ))}
+          </ul>
+          <Err msg={state.errors?.items} />
+
+          <section className="mt-12">
+            <h2 className={heading}>Comment le recevoir</h2>
+            <div role="radiogroup" aria-label="Réception" className="mt-5 grid gap-3 sm:grid-cols-2">
+              {(
+                [
+                  ["livraison", "Livraison à domicile", formatPrice(shippingCents), "Colis suivi, France métropolitaine"],
+                  ["retrait", "Retrait en main propre", "Gratuit", "On vous écrit quand c'est prêt"],
+                ] as const
+              ).map(([id, title, price, hint]) => (
+                <label
+                  key={id}
+                  className="cursor-pointer rounded-2xl border border-line-strong bg-panel-2 px-5 py-4 transition hover:border-fg has-[:checked]:border-fg has-[:checked]:ring-1 has-[:checked]:ring-fg has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
+                >
+                  <input type="radio" name="delivery" value={id} checked={delivery === id} onChange={() => setDelivery(id)} className="sr-only" />
+                  <span className="flex justify-between gap-3">
+                    <span className="rond font-semibold">{title}</span>
+                    <span className="tabular-nums">{price}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[15px] text-muted">{hint}</span>
+                </label>
+              ))}
+            </div>
+            {delivery === "livraison" && (
+              <div className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-4">
+                <div className="col-span-2">
+                  <label htmlFor="c-address" className={label}>
+                    Adresse
+                  </label>
+                  <input id="c-address" name="address" required minLength={5} autoComplete="street-address" aria-invalid={Boolean(state.errors?.address)} className={field} />
+                </div>
+                <div>
+                  <label htmlFor="c-zip" className={label}>
+                    Code postal
+                  </label>
+                  <input id="c-zip" name="postal_code" required autoComplete="postal-code" inputMode="numeric" aria-invalid={Boolean(state.errors?.address)} className={field} />
+                </div>
+                <div>
+                  <label htmlFor="c-city" className={label}>
+                    Ville
+                  </label>
+                  <input id="c-city" name="city" required autoComplete="address-level2" aria-invalid={Boolean(state.errors?.address)} className={field} />
+                </div>
+                <div className="col-span-2 -mt-2 empty:hidden">
+                  <Err msg={state.errors?.address} />
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="mt-12">
+            <h2 className={heading}>Vos coordonnées</h2>
+            <div className="mt-5 space-y-4">
+              <ClientChoice pro={pro} onChange={setPro} />
+              {pro && (
+                <>
+                  <CompanyFields initial={company} errors={state.errors} field={field} label={label} />
+                  <p className="text-[15px] text-muted">La facture sera établie au nom de votre entreprise.</p>
+                </>
+              )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="c-name" className={label}>
+                    Nom
+                  </label>
+                  <input id="c-name" name="name" required autoComplete="name" defaultValue={user?.name} aria-invalid={Boolean(state.errors?.name)} className={field} />
+                  <Err msg={state.errors?.name} />
+                </div>
+                <div>
+                  <label htmlFor="c-email" className={label}>
+                    Email
+                  </label>
+                  <input ref={emailRef} id="c-email" name="email" type="email" required autoComplete="email" defaultValue={user?.email} aria-invalid={Boolean(state.errors?.email)} className={field} />
+                  <Err msg={state.errors?.email} />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="c-phone" className={label}>
+                  Téléphone {optional}
+                </label>
+                <input id="c-phone" name="phone" type="tel" autoComplete="tel" className={field} />
+              </div>
+              <div>
+                <label htmlFor="c-note" className={label}>
+                  Un mot pour l&apos;atelier {optional}
+                </label>
+                <textarea id="c-note" name="note" rows={3} maxLength={2000} placeholder="Une couleur particulière, une date souhaitée…" className={`${field} resize-y`} />
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <div className="-mx-5 bg-panel p-6 sm:mx-0 sm:rounded-tile sm:p-8">
+            <h2 className={heading}>Récapitulatif</h2>
+            <dl className="mt-5 space-y-3">
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">
+                  {lines.reduce((n, l) => n + l.qty, 0)} article{lines.reduce((n, l) => n + l.qty, 0) > 1 ? "s" : ""}
+                </dt>
+                <dd className="tabular-nums">{formatPrice(subtotal)}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">{delivery === "livraison" ? "Livraison" : "Retrait"}</dt>
+                <dd className="tabular-nums">{shipping ? formatPrice(shipping) : "Gratuit"}</dd>
+              </div>
+              {promo && discount > 0 && (
+                <div className="flex justify-between gap-4 text-accent">
+                  <dt>
+                    Code {promo.code} ({promo.label})
+                  </dt>
+                  <dd className="tabular-nums">−{formatPrice(discount)}</dd>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-4 border-t border-line-strong pt-4">
+                <dt className="rond font-semibold">Total</dt>
+                <dd className="titre text-[30px] tabular-nums">{formatPrice(total)}</dd>
+              </div>
+            </dl>
+            {delivery === "livraison" && (
+              <p className="mt-2 text-[15px] text-muted">
+                <Delivery before="Livraison estimée " />
+              </p>
+            )}
+
+            <div className="mt-6">
+              <input type="hidden" name="promo" value={promo?.code ?? ""} />
+              {promo ? (
+                <button type="button" onClick={() => setPromo(null)} className="text-[15px] text-muted underline underline-offset-4 hover:text-fg">
+                  Retirer le code {promo.code}
+                </button>
+              ) : (
+                <div className="flex items-center gap-1 rounded-full border border-line-strong bg-bg p-1 transition focus-within:border-fg">
+                  <input
+                    value={promoInput}
+                    onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        applyPromo(subtotal, emailRef.current?.value ?? "");
+                      }
+                    }}
+                    placeholder="Code promo"
+                    aria-label="Code promo"
+                    className="min-w-0 flex-1 bg-transparent px-4 py-2 text-[16px] uppercase outline-none placeholder:normal-case placeholder:text-muted/80"
+                  />
+                  <button type="button" onClick={() => applyPromo(subtotal, emailRef.current?.value ?? "")} disabled={checking || !promoInput.trim()} className={`${quietBtn} !min-h-10 shrink-0 !px-4 !py-2 !text-[15px]`}>
+                    {checking ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : "Appliquer"}
                   </button>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <Err msg={state.errors?.items} />
+              )}
+              {(promoMsg || state.errors?.promo) && <p className="mt-2 text-[15px] text-red-700">{promoMsg ?? state.errors?.promo}</p>}
+            </div>
 
-        <fieldset className="mt-10 space-y-4">
-          <legend className="mb-4 text-xl font-medium tracking-tight">Vos coordonnées</legend>
-          <ClientChoice pro={pro} onChange={setPro} />
-          {pro && (
-            <>
-              <CompanyFields initial={company} errors={state.errors} field={field} label={label} />
-              <p className="text-sm text-muted">La facture sera établie au nom de votre entreprise.</p>
-            </>
-          )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="c-name" className={label}>
-                Nom
-              </label>
-              <input id="c-name" name="name" required autoComplete="name" defaultValue={user?.name} aria-invalid={Boolean(state.errors?.name)} className={field} />
-              <Err msg={state.errors?.name} />
-            </div>
-            <div>
-              <label htmlFor="c-email" className={label}>
-                Email
-              </label>
-              <input ref={emailRef} id="c-email" name="email" type="email" required autoComplete="email" defaultValue={user?.email} aria-invalid={Boolean(state.errors?.email)} className={field} />
-              <Err msg={state.errors?.email} />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="c-phone" className={label}>
-              Téléphone <span className="normal-case tracking-normal">(facultatif)</span>
+            <label className="mt-6 flex cursor-pointer items-start gap-3 text-[15px] leading-snug">
+              <input type="checkbox" name="cgv" required aria-invalid={Boolean(state.errors?.cgv)} className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)]" />
+              <span>
+                J&apos;accepte les{" "}
+                <Link href="/cgv" target="_blank" className="underline underline-offset-3 hover:text-accent">
+                  conditions générales de vente
+                </Link>{" "}
+                et j&apos;ai lu la{" "}
+                <Link href="/confidentialite" target="_blank" className="underline underline-offset-3 hover:text-accent">
+                  politique de confidentialité
+                </Link>
+                .
+              </span>
             </label>
-            <input id="c-phone" name="phone" type="tel" autoComplete="tel" className={field} />
-          </div>
+            <Err msg={state.errors?.cgv} />
 
-          <div role="radiogroup" aria-label="Réception" className="grid gap-3 sm:grid-cols-2">
-            {(
-              [
-                ["livraison", "Livraison", formatPrice(shippingCents)],
-                ["retrait", "Retrait en main propre", "Gratuit"],
-              ] as const
-            ).map(([id, title, price]) => (
-              <label key={id} className="flex cursor-pointer items-center justify-between rounded-lg border border-line-strong bg-panel-2 px-4 py-3 has-[:checked]:border-fg has-[:checked]:ring-1 has-[:checked]:ring-fg">
-                <span className="flex items-center gap-2.5 text-sm">
-                  <input type="radio" name="delivery" value={id} checked={delivery === id} onChange={() => setDelivery(id)} className="accent-[var(--color-accent)]" />
-                  {title}
-                </span>
-                <span className="font-mono text-sm text-muted">{price}</span>
-              </label>
-            ))}
-          </div>
-
-          {delivery === "livraison" && (
-            <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1.4fr]">
-              <div>
-                <label htmlFor="c-address" className={label}>
-                  Adresse
-                </label>
-                <input id="c-address" name="address" autoComplete="street-address" aria-invalid={Boolean(state.errors?.address)} className={field} />
-              </div>
-              <div>
-                <label htmlFor="c-zip" className={label}>
-                  Code postal
-                </label>
-                <input id="c-zip" name="postal_code" autoComplete="postal-code" inputMode="numeric" className={field} />
-              </div>
-              <div>
-                <label htmlFor="c-city" className={label}>
-                  Ville
-                </label>
-                <input id="c-city" name="city" autoComplete="address-level2" className={field} />
-              </div>
-              <div className="sm:col-span-3">
-                <Err msg={state.errors?.address} />
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="c-note" className={label}>
-              Précisions <span className="normal-case tracking-normal">(facultatif)</span>
-            </label>
-            <textarea id="c-note" name="note" rows={3} maxLength={2000} placeholder="Une couleur particulière, une date souhaitée…" className={`${field} resize-y`} />
-          </div>
-        </fieldset>
-      </div>
-
-      <aside className="lg:sticky lg:top-32 lg:self-start">
-        <div className="rounded-2xl border border-line bg-panel-2 p-6">
-          <h2 className="text-lg font-medium">Récapitulatif</h2>
-          <dl className="mt-5 space-y-2.5 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-muted">Articles ({lines.reduce((n, l) => n + l.qty, 0)})</dt>
-              <dd className="font-mono">{formatPrice(subtotal)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted">{delivery === "livraison" ? "Livraison" : "Retrait"}</dt>
-              <dd className="font-mono">{shipping ? formatPrice(shipping) : "Gratuit"}</dd>
-            </div>
-            {promo && discount > 0 && (
-              <div className="flex justify-between text-accent">
-                <dt>
-                  Code {promo.code} ({promo.label})
-                </dt>
-                <dd className="font-mono">−{formatPrice(discount)}</dd>
-              </div>
+            <button type="submit" disabled={pending || state.status === "redirect"} className={`${mainBtn} mt-5 h-15 w-full text-[18px]`}>
+              {pending || state.status === "redirect" ? <LoaderCircle size={20} className="animate-spin" aria-hidden /> : payOnline && <Lock size={18} aria-hidden />}
+              {payOnline ? `Payer ${formatPrice(total)}` : "Commander"}
+            </button>
+            {state.message && (
+              <p role="alert" className="mt-3 text-red-700">
+                {state.message}
+              </p>
             )}
-            <div className="flex justify-between border-t border-line pt-3 text-base font-medium">
-              <dt>Total</dt>
-              <dd className="font-mono">{formatPrice(subtotal + shipping - discount)}</dd>
-            </div>
-          </dl>
-          <div className="mt-4">
-            <input type="hidden" name="promo" value={promo?.code ?? ""} />
-            {promo ? (
-              <button type="button" onClick={() => setPromo(null)} className="text-xs text-muted underline-offset-4 hover:underline">
-                Retirer le code
-              </button>
-            ) : (
-              <div className="flex gap-2">
-                <input
-                  value={promoInput}
-                  onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      applyPromo(subtotal, emailRef.current?.value ?? "");
-                    }
-                  }}
-                  placeholder="Code promo"
-                  aria-label="Code promo"
-                  className={`${field} py-2 font-mono text-sm uppercase`}
-                />
-                <button
-                  type="button"
-                  onClick={() => applyPromo(subtotal, emailRef.current?.value ?? "")}
-                  disabled={checking || !promoInput.trim()}
-                  className="shrink-0 rounded-lg border border-line-strong px-3 text-sm hover:border-fg disabled:opacity-50"
-                >
-                  {checking ? <LoaderCircle size={14} className="animate-spin" aria-hidden /> : "Appliquer"}
-                </button>
-              </div>
-            )}
-            {(promoMsg || state.errors?.promo) && <p className="mt-1.5 text-xs text-red-600">{promoMsg ?? state.errors?.promo}</p>}
-          </div>
-          <label className="mt-6 flex items-start gap-2.5 text-sm leading-snug">
-            <input type="checkbox" name="cgv" required aria-invalid={Boolean(state.errors?.cgv)} className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" />
-            <span>
-              J&apos;accepte les{" "}
-              <Link href="/cgv" target="_blank" className="text-accent underline">
-                conditions générales de vente
-              </Link>{" "}
-              et j&apos;ai lu la{" "}
-              <Link href="/confidentialite" target="_blank" className="text-accent underline">
-                politique de confidentialité
-              </Link>
-              .
-            </span>
-          </label>
-          <Err msg={state.errors?.cgv} />
-          <button
-            type="submit"
-            disabled={pending || state.status === "redirect"}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-medium text-white transition hover:brightness-110 disabled:opacity-60"
-          >
-            {(pending || state.status === "redirect") && <LoaderCircle size={15} className="animate-spin" aria-hidden />}
-            {payOnline ? (
-              <>
-                <Lock size={14} aria-hidden /> Payer {formatPrice(subtotal + shipping - discount)}
-              </>
-            ) : (
-              "Commander"
-            )}
-          </button>
-          {state.message && (
-            <p role="alert" className="mt-3 text-sm text-red-600">
-              {state.message}
+            <p className="mt-4 text-[15px] leading-relaxed text-muted">
+              {payOnline
+                ? "Carte bancaire, Apple Pay ou Google Pay, sur la page sécurisée de Stripe. Vous recevez la confirmation par email, puis on lance l'impression."
+                : "Aucun paiement maintenant : on confirme votre commande par email et on vous envoie le lien de paiement avant de lancer l'impression."}
             </p>
-          )}
-          <p className="mt-4 text-xs leading-relaxed text-muted">
-            {payOnline
-              ? "Paiement sécurisé par carte bancaire, Apple Pay ou Google Pay. Vous recevez la confirmation par email, puis on lance l'impression."
-              : "Aucun paiement maintenant : on confirme votre commande par email et on vous envoie le lien de paiement avant de lancer l'impression."}
-          </p>
-        </div>
-      </aside>
-    </form>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted">Un défaut à l&apos;arrivée ? On réimprime la pièce, sans frais.</p>
+          </div>
+        </aside>
+      </form>
+    </>
   );
 }

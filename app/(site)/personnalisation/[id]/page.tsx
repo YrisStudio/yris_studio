@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import Customizer from "../Customizer";
-import { Container, Eyebrow } from "@/components/ui";
-import { occasions, persoById, persoProducts } from "@/lib/perso";
-import { formatPrice } from "@/lib/site";
+import PersoCard from "@/components/PersoCard";
+import { Container } from "@/components/ui";
+import { persoById, persoImage, persoProducts, rayons } from "@/lib/perso";
+import { shortPrice, site } from "@/lib/site";
 
 // Une page par objet personnalisable, générée depuis lib/perso.ts. Les autres adresses donnent une 404.
 export const dynamicParams = false;
@@ -16,49 +17,49 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = persoById((await params).id);
-  if (!p) return { title: "Personnalisation" };
-  return { title: p.name, description: `${p.text} Personnalisez-le en direct, à partir de ${formatPrice(p.priceCents)}.` };
+  if (!p) return { title: "Personnaliser" };
+  return { title: p.name, description: `${p.text} Personnalisez-le en direct, à partir de ${shortPrice(p.priceCents)}.` };
 }
 
 export default async function PersoProductPage({ params }: { params: Promise<{ id: string }> }) {
   const p = persoById((await params).id);
   if (!p) notFound();
-  const occasion = occasions.find((o) => o.id === p.occasion)?.label;
-  // Les autres objets de la même occasion, pour passer de l'un à l'autre.
-  const siblings = persoProducts.filter((x) => x.occasion === p.occasion);
+  const rayon = rayons.find((r) => r.id === p.rayon)!;
+  // D'autres idées : le même rayon d'abord, puis les objets vedettes des autres.
+  const more = [...persoProducts.filter((x) => x.rayon === p.rayon), ...persoProducts.filter((x) => x.star && x.rayon !== p.rayon)].filter((x) => x !== p).slice(0, 4);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: p.name,
+    description: p.text,
+    image: new URL(persoImage(p), site.url).href,
+    brand: { "@type": "Brand", name: "Yris Studio" },
+    offers: {
+      "@type": "Offer",
+      price: (p.priceCents / 100).toFixed(2),
+      priceCurrency: "EUR",
+      availability: "https://schema.org/MadeToOrder",
+      url: `${site.url}/personnalisation/${p.id}`,
+    },
+  };
 
   return (
-    <section className="grid-bg relative overflow-clip pb-24 pt-8 sm:pt-16">
-      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-80 max-w-3xl rounded-full bg-fg/[0.05] blur-[140px]" />
-      <Container className="relative">
-        <Link href="/personnalisation" className="mb-6 inline-flex items-center gap-1 text-sm text-muted hover:text-fg">
-          <ChevronLeft size={15} aria-hidden /> Tous les objets personnalisables
-        </Link>
-        <div className="mb-8 animate-rise sm:mb-10">
-          <Eyebrow>{occasion}</Eyebrow>
-          <h1 className="mt-5 text-4xl font-medium tracking-tight sm:text-5xl">{p.name}</h1>
-          <p className="mt-3 max-w-lg text-[15px] text-muted">
-            {p.text} À partir de <span className="text-fg">{formatPrice(p.priceCents)}</span>.
-          </p>
-          {siblings.length > 1 && (
-            <nav aria-label="Autres modèles" className="mt-5 flex flex-wrap gap-2">
-              {siblings.map((s) => (
-                <Link
-                  key={s.id}
-                  href={`/personnalisation/${s.id}`}
-                  aria-current={s.id === p.id ? "page" : undefined}
-                  className={`rounded-full border px-3.5 py-1.5 text-sm transition ${
-                    s.id === p.id ? "border-accent bg-accent/10 text-fg" : "border-line-strong text-muted hover:border-fg/40 hover:text-fg"
-                  }`}
-                >
-                  {s.short} · <span className="font-mono">{formatPrice(s.priceCents)}</span>
-                </Link>
-              ))}
-            </nav>
-          )}
-        </div>
-        <Customizer key={p.id} productId={p.id} />
-      </Container>
-    </section>
+    <Container className="pb-24 lg:pt-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <Link href={`/personnalisation#${rayon.id.toLowerCase()}`} className="mb-5 hidden w-fit items-center gap-1 text-[16px] text-muted transition hover:text-fg lg:inline-flex">
+        <ChevronLeft size={18} aria-hidden /> {rayon.label}
+      </Link>
+      <Customizer key={p.id} productId={p.id} page />
+      <section className="mt-24">
+        <h2 className="titre mb-6 text-[28px] sm:text-[34px]">Avec le même prénom</h2>
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
+          {more.map((x) => (
+            <li key={x.id}>
+              <PersoCard product={x} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </Container>
   );
 }

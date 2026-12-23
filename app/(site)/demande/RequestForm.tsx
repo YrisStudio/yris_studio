@@ -1,10 +1,12 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Lightbulb, LoaderCircle, Minus, Paperclip, Plus, Ruler, ShoppingBag, X } from "lucide-react";
+import { CheckCircle2, LoaderCircle, Paperclip, X } from "lucide-react";
 import { prepareUpload, sendRequest, type RequestState } from "./actions";
 import Link from "next/link";
 import { ClientChoice, CompanyFields } from "@/components/CompanyFields";
+import { Stepper } from "@/components/CartDrawer";
+import { fieldCls as field, labelCls as label, mainBtn, PrimaryLink, TextLink } from "@/components/ui";
 import { useEspace } from "@/lib/espace";
 import { MAX_FILE_BYTES, MAX_FILES_BYTES, MAX_FILES_COUNT, formatPrice, requestTypes, type CompanyInfo, type RequestType } from "@/lib/site";
 
@@ -13,12 +15,12 @@ type Orderable = { slug: string; name: string; priceCents: number | null };
 
 export type FormUser = { name: string; email: string } | null;
 
-const field =
-  "w-full rounded-lg border border-line-strong bg-panel-2 px-3.5 py-2.5 text-[15px] text-fg outline-none transition placeholder:text-muted/60 focus:border-accent focus:ring-4 focus:ring-accent/15 aria-[invalid=true]:border-red-500";
-const label = "mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-muted";
 const MAX_QTY = 1000;
 
-const icons = { commande: ShoppingBag, "sur-mesure": Ruler, projet: Lightbulb } as const;
+// Grandes cases à choisir : un trait noir autour de celle qui est cochée.
+const choice =
+  "cursor-pointer rounded-2xl border border-line-strong bg-panel-2 px-5 py-4 transition hover:border-fg has-[:checked]:border-fg has-[:checked]:ring-1 has-[:checked]:ring-fg has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
+const optional = <span className="font-normal text-muted">(facultatif)</span>;
 
 const placeholders: Record<RequestType, string> = {
   commande: "Couleur souhaitée, précisions… (facultatif)",
@@ -36,22 +38,17 @@ const tips: Partial<Record<RequestType, string[]>> = {
 function FieldError({ id, msg }: { id: string; msg?: string }) {
   if (!msg) return null;
   return (
-    <p id={id} className="mt-1.5 text-sm text-red-400">
+    <p id={id} className="mt-1.5 text-[15px] text-red-700">
       {msg}
     </p>
   );
 }
 
-// Titre d'étape numéroté : le formulaire se lit de haut en bas, une question à la fois.
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+// Une question à la fois, de haut en bas.
+function Step({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-4">
-      <h2 className="flex items-center gap-3 text-lg font-medium tracking-tight">
-        <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line-strong bg-panel-2 font-mono text-xs text-fg/80">
-          {n}
-        </span>
-        {title}
-      </h2>
+    <section className="space-y-5">
+      <h2 className="titre text-[26px] sm:text-[30px]">{title}</h2>
       {children}
     </section>
   );
@@ -59,29 +56,10 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 function Quantity() {
   const [qty, setQty] = useState(1);
-  const set = (n: number) => setQty(Math.min(Math.max(n || 1, 1), MAX_QTY));
   return (
     <div>
-      <label htmlFor="quantity" className={label}>Quantité</label>
-      <div className="inline-flex items-center rounded-lg border border-line-strong bg-panel-2">
-        <button type="button" onClick={() => set(qty - 1)} disabled={qty <= 1} aria-label="Moins" className="p-3 text-muted hover:text-fg disabled:opacity-30">
-          <Minus size={15} />
-        </button>
-        <input
-          id="quantity"
-          name="quantity"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={MAX_QTY}
-          value={qty}
-          onChange={(e) => set(parseInt(e.target.value))}
-          className="w-14 bg-transparent text-center font-mono text-[15px] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-        />
-        <button type="button" onClick={() => set(qty + 1)} aria-label="Plus" className="p-3 text-muted hover:text-fg">
-          <Plus size={15} />
-        </button>
-      </div>
+      <span className={label}>Quantité</span>
+      <Stepper qty={qty} name="votre pièce" onChange={setQty} min={1} max={MAX_QTY} big field="quantity" />
     </div>
   );
 }
@@ -168,14 +146,14 @@ export default function RequestForm({
 
   if (state.status === "success") {
     return (
-      <div role="status" className="py-10 text-center">
-        <CheckCircle2 className="mx-auto size-14 text-emerald-400" strokeWidth={1.5} aria-hidden />
-        <p className="mt-5 text-3xl font-medium tracking-tight">Demande envoyée.</p>
-        <p className="mt-2 text-lg text-muted">Merci ! On revient vers vous sous 48 heures.</p>
+      <div role="status" className="rounded-tile bg-panel px-6 py-16 text-center">
+        <CheckCircle2 className="mx-auto size-16 text-accent" strokeWidth={1.5} aria-hidden />
+        <p className="titre mt-5 text-[34px]">Demande envoyée</p>
+        <p className="mt-2 text-[18px] text-muted">Merci ! On revient vers vous sous 48 heures.</p>
         {state.saved && (
-          <Link href="/compte" className="mt-6 inline-flex text-sm font-medium text-accent-2 hover:text-white">
-            Suivre ma demande dans mon compte →
-          </Link>
+          <div className="mt-6">
+            <TextLink href="/compte">Suivre ma demande</TextLink>
+          </div>
         )}
       </div>
     );
@@ -238,7 +216,7 @@ export default function RequestForm({
   const isQuote = type !== "commande";
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-10">
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-14">
       <div className="hidden" aria-hidden>
         <label>
           Ne pas remplir
@@ -246,43 +224,29 @@ export default function RequestForm({
         </label>
       </div>
 
-      <Step n={1} title="Que souhaitez-vous ?">
-        <div role="radiogroup" aria-label="Type de demande" className="grid gap-2 sm:grid-cols-3">
-          {requestTypes.map((t) => {
-            const Icon = icons[t.id];
-            return (
-              <label
-                key={t.id}
-                className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-panel-2 p-3.5 transition hover:border-fg/30 has-[:checked]:border-accent has-[:checked]:bg-accent/[0.06] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent sm:flex-col sm:gap-2"
-              >
-                <input type="radio" name="type" value={t.id} checked={type === t.id} onChange={() => setType(t.id)} className="sr-only" />
-                <Icon size={20} className="mt-0.5 shrink-0 text-accent-2 sm:mt-0" aria-hidden />
-                <span>
-                  <span className="block text-[15px] font-medium">{t.title}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-muted">{t.text}</span>
-                </span>
-              </label>
-            );
-          })}
+      <Step title="Que souhaitez-vous ?">
+        <div role="radiogroup" aria-label="Type de demande" className="grid gap-3 sm:grid-cols-3">
+          {requestTypes.map((t) => (
+            <label key={t.id} className={choice}>
+              <input type="radio" name="type" value={t.id} checked={type === t.id} onChange={() => setType(t.id)} className="sr-only" />
+              <span className="rond block font-semibold">{t.title}</span>
+              <span className="mt-1 block text-[15px] leading-snug text-muted">{t.text}</span>
+            </label>
+          ))}
         </div>
       </Step>
 
       {!showForm ? (
-        <div className="rounded-xl border border-line-strong bg-panel-2 p-6 text-center">
-          <p className="text-lg font-medium tracking-tight">Connectez-vous pour commander.</p>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-muted">
-            Votre commande sera enregistrée dans votre compte, avec vos favoris et votre historique.
-          </p>
-          <Link
-            href={loginHref}
-            className="shine mt-5 inline-flex rounded-lg bg-gradient-to-b from-accent-2 to-accent px-5 py-2.5 text-sm font-medium text-on-accent"
-          >
-            Se connecter ou créer un compte
-          </Link>
+        <div className="rounded-tile bg-panel px-6 py-12 text-center">
+          <p className="titre text-[28px]">Connectez-vous pour commander</p>
+          <p className="mx-auto mt-2 max-w-sm text-muted">Votre commande sera enregistrée dans votre compte, avec vos favoris et votre historique.</p>
+          <div className="mt-6">
+            <PrimaryLink href={loginHref}>Se connecter ou créer un compte</PrimaryLink>
+          </div>
         </div>
       ) : (
         <>
-          <Step n={2} title={type === "commande" ? "L'article" : type === "projet" ? "Votre projet" : "Votre pièce"}>
+          <Step title={type === "commande" ? "L'article" : type === "projet" ? "Votre projet" : "Votre pièce"}>
             {type === "commande" && (
               <div>
                 <label htmlFor="article" className={label}>Article</label>
@@ -304,7 +268,7 @@ export default function RequestForm({
             <div>
               <label htmlFor="details" className={label}>
                 {type === "commande" ? (
-                  <>Précisions <span className="normal-case tracking-normal">(facultatif)</span></>
+                  <>Précisions {optional}</>
                 ) : (
                   "Décrivez-la en quelques mots"
                 )}
@@ -321,9 +285,9 @@ export default function RequestForm({
               />
               <FieldError id="details-err" msg={e.details} />
               {tips[type] && (
-                <ul id="details-tips" className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Ce qui nous aide">
+                <ul id="details-tips" className="mt-3 flex flex-wrap gap-2" aria-label="Ce qui nous aide">
                   {tips[type]!.map((t) => (
-                    <li key={t} className="rounded-full border border-line bg-panel-2 px-2.5 py-1 text-xs text-muted">
+                    <li key={t} className="rounded-full bg-panel px-3.5 py-1.5 text-[15px] text-muted">
                       {t}
                     </li>
                   ))}
@@ -334,7 +298,7 @@ export default function RequestForm({
             {isQuote && (
               <div>
                 <span className={label}>
-                  Fichiers ou photos <span className="normal-case tracking-normal">(facultatif)</span>
+                  Fichiers ou photos {optional}
                 </span>
                 <label
                   htmlFor="files"
@@ -348,13 +312,11 @@ export default function RequestForm({
                     setDragging(false);
                     addFiles(ev.dataTransfer.files);
                   }}
-                  className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-dashed bg-panel-2 px-4 py-6 text-center transition-colors hover:border-accent ${dragging ? "border-accent bg-accent/[0.06]" : "border-line-strong"}`}
+                  className={`flex cursor-pointer flex-col items-center gap-1 rounded-3xl border-2 border-dashed px-4 py-9 text-center transition-colors hover:border-fg ${dragging ? "border-accent bg-accent/[0.06]" : "border-line-strong"}`}
                 >
-                  <Paperclip className="size-5 text-accent-2" aria-hidden />
-                  <span className="text-[15px]">
-                    <span className="font-medium text-accent-2">Choisir</span> ou glisser ici
-                  </span>
-                  <span className="text-xs text-muted">Photo, STL, 3MF, OBJ, STEP ou PDF · jusqu&apos;à 50 Mo par fichier</span>
+                  <Paperclip className="mb-1 size-6 text-muted" strokeWidth={1.8} aria-hidden />
+                  <span className="rond font-semibold">Choisir ou glisser ici</span>
+                  <span className="text-[15px] text-muted">Photo, STL, 3MF, OBJ, STEP ou PDF · jusqu&apos;à 50 Mo par fichier</span>
                 </label>
                 <input
                   id="files"
@@ -369,29 +331,29 @@ export default function RequestForm({
                   className="sr-only"
                 />
                 {files.length > 0 && (
-                  <ul className="mt-2.5 space-y-1.5">
+                  <ul className="mt-3 space-y-2">
                     {files.map((f, i) => (
-                      <li key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-lg border border-line bg-panel-2 py-1.5 pl-3 pr-1.5 text-sm">
+                      <li key={`${f.name}-${i}`} className="flex items-center gap-3 rounded-2xl bg-panel py-2 pl-4 pr-2 text-[16px]">
                         <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                        <span className="font-mono text-xs text-muted">{kb(f.size)}</span>
+                        <span className="shrink-0 text-[15px] tabular-nums text-muted">{kb(f.size)}</span>
                         <button
                           type="button"
                           onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))}
                           aria-label={`Retirer ${f.name}`}
-                          className="rounded-md p-1.5 text-muted hover:bg-fg/10 hover:text-fg"
+                          className="grid size-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-line hover:text-fg"
                         >
-                          <X size={14} />
+                          <X size={18} />
                         </button>
                       </li>
                     ))}
                   </ul>
                 )}
                 {progress !== null && (
-                  <div className="mt-2.5" role="status">
+                  <div className="mt-3" role="status">
                     <div className="h-1.5 overflow-hidden rounded-full bg-fg/10">
                       <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
                     </div>
-                    <p className="mt-1.5 font-mono text-xs text-muted">Envoi des fichiers… {Math.round(progress * 100)} %</p>
+                    <p className="mt-1.5 text-[15px] tabular-nums text-muted">Envoi des fichiers… {Math.round(progress * 100)} %</p>
                   </div>
                 )}
                 <FieldError id="files-err" msg={filesMsg} />
@@ -401,18 +363,18 @@ export default function RequestForm({
             <Quantity />
           </Step>
 
-          <Step n={3} title="Vos coordonnées">
+          <Step title="Vos coordonnées">
             <ClientChoice pro={pro} onChange={setPro} />
             {pro && <CompanyFields initial={company} errors={e} field={field} label={label} />}
             {!(editContact || e.name || e.email) ? (
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-panel-2 px-4 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-panel px-5 py-4">
                 <input type="hidden" name="name" value={user!.name} />
                 <input type="hidden" name="email" value={user!.email} />
-                <p className="min-w-0 text-sm">
-                  <span className="font-medium">{user!.name}</span>
+                <p className="min-w-0">
+                  <span className="rond font-semibold">{user!.name}</span>
                   <span className="block truncate text-muted">{user!.email}</span>
                 </p>
-                <button type="button" onClick={() => setEditContact(true)} className="shrink-0 text-sm font-medium text-accent-2 hover:text-fg">
+                <button type="button" onClick={() => setEditContact(true)} className="rond shrink-0 font-semibold text-accent underline-offset-4 hover:underline">
                   Modifier
                 </button>
               </div>
@@ -449,14 +411,14 @@ export default function RequestForm({
             )}
             <div>
               <label htmlFor="phone" className={label}>
-                Téléphone <span className="normal-case tracking-normal">(facultatif)</span>
+                Téléphone {optional}
               </label>
               <input id="phone" name="phone" type="tel" autoComplete="tel" className={field} />
             </div>
           </Step>
 
-          <Step n={4} title="Réception">
-            <div role="radiogroup" aria-label="Réception" className="grid grid-cols-2 gap-2">
+          <Step title="Comment la recevoir">
+            <div role="radiogroup" aria-label="Réception" className="grid grid-cols-2 gap-3">
               {(
                 [
                   ["livraison", "Livraison", "À votre adresse"],
@@ -465,17 +427,17 @@ export default function RequestForm({
               ).map(([id, title, sub]) => (
                 <label
                   key={id}
-                  className="cursor-pointer rounded-xl border border-line bg-panel-2 px-4 py-3 transition hover:border-fg/30 has-[:checked]:border-accent has-[:checked]:bg-accent/[0.06] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+                  className={choice}
                 >
                   <input type="radio" name="delivery" value={id} checked={delivery === id} onChange={() => setDelivery(id)} className="sr-only" />
-                  <span className="block text-[15px] font-medium">{title}</span>
-                  <span className="block text-[13px] text-muted">{sub}</span>
+                  <span className="rond block font-semibold">{title}</span>
+                  <span className="mt-0.5 block text-[15px] text-muted">{sub}</span>
                 </label>
               ))}
             </div>
             {delivery === "livraison" && (
-              <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-                <div className="sm:col-span-2">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-4">
+                <div className="col-span-2">
                   <label htmlFor="address" className={label}>Adresse</label>
                   <input
                     id="address"
@@ -500,27 +462,25 @@ export default function RequestForm({
             )}
           </Step>
 
-          <div className="space-y-4 border-t border-line pt-8">
+          <div className="space-y-4">
             {state.message && (
-              <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+              <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-red-800">
                 {state.message}
               </p>
             )}
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-accent-2 to-accent px-6 py-3.5 text-[15px] font-medium text-on-accent shadow-[0_8px_30px_-8px_rgb(74_222_128/0.7),inset_0_1px_0_rgb(255_255_255/0.25)] transition hover:brightness-110 disabled:opacity-60"
+              className={`${mainBtn} h-15 w-full text-[18px]`}
             >
               {busy && <LoaderCircle size={18} className="animate-spin" aria-hidden />}
               {progress !== null ? "Envoi des fichiers…" : pending ? "Envoi…" : isQuote ? "Demander mon devis gratuit" : "Envoyer la commande"}
             </button>
-            <p className="text-center text-sm text-muted">
-              {isQuote ? "Gratuit et sans engagement · réponse sous 48 h" : "On vous confirme la commande sous 48 h"}
-            </p>
-            <p className="text-center text-xs leading-relaxed text-muted">
-              Vos informations et fichiers servent uniquement à traiter votre demande. Voir notre{" "}
-              <Link href="/confidentialite" className="underline hover:text-fg">politique de confidentialité</Link> et nos{" "}
-              <Link href="/cgv" className="underline hover:text-fg">conditions de vente</Link>.
+            <p className="text-center text-muted">{isQuote ? "Gratuit et sans engagement, réponse sous 48 heures." : "On vous confirme la commande sous 48 heures."}</p>
+            <p className="mx-auto max-w-lg text-center text-[15px] leading-relaxed text-muted">
+              Vos informations et vos fichiers ne servent qu&apos;à traiter votre demande. Voir notre{" "}
+              <Link href="/confidentialite" className="underline underline-offset-3 hover:text-fg">politique de confidentialité</Link> et nos{" "}
+              <Link href="/cgv" className="underline underline-offset-3 hover:text-fg">conditions de vente</Link>.
             </p>
           </div>
         </>

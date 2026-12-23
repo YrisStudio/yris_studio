@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, ShieldCheck } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import { fieldCls, mainBtn } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 
 export default function MfaChallenge() {
@@ -44,18 +45,18 @@ export default function MfaChallenge() {
         required
         placeholder="123 456"
         aria-label="Code à 6 chiffres"
-        className="w-full rounded-lg border border-line-strong bg-panel-2 px-4 py-3 text-center font-mono text-2xl tracking-[0.3em] text-fg outline-none focus:border-accent focus:ring-4 focus:ring-accent/15"
+        className={`${fieldCls} py-4 text-center !text-[28px] font-semibold tabular-nums tracking-[0.2em]`}
       />
       <button
         type="submit"
         disabled={pending || code.replace(/\s/g, "").length !== 6}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-fg px-5 py-3 text-sm font-medium text-bg disabled:opacity-50"
+        className={`${mainBtn} h-15 w-full text-[18px]`}
       >
-        {pending ? <LoaderCircle size={15} className="animate-spin" aria-hidden /> : <ShieldCheck size={15} aria-hidden />}
+        {pending && <LoaderCircle size={20} className="animate-spin" aria-hidden />}
         Vérifier
       </button>
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-red-700">
           {error}
         </p>
       )}

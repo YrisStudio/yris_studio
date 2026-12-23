@@ -19,7 +19,7 @@ export function ClientChoice({ pro, onChange }: { pro: boolean; onChange: (pro: 
       {options.map(({ id, label, Icon }) => (
         <label
           key={id}
-          className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-panel-2 px-4 py-3 text-[15px] transition hover:border-fg/30 has-[:checked]:border-accent has-[:checked]:bg-accent/[0.06] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+          className="rond flex cursor-pointer items-center gap-2.5 rounded-2xl border border-line-strong bg-panel-2 px-4 py-3 font-medium transition hover:border-fg has-[:checked]:border-fg has-[:checked]:ring-1 has-[:checked]:ring-fg has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
         >
           <input
             type="radio"
@@ -32,7 +32,7 @@ export function ClientChoice({ pro, onChange }: { pro: boolean; onChange: (pro: 
             }}
             className="sr-only"
           />
-          <Icon size={18} className="shrink-0 text-accent-2" aria-hidden />
+          <Icon size={20} strokeWidth={1.8} className="shrink-0 text-muted" aria-hidden />
           {label}
         </label>
       ))}
@@ -52,10 +52,10 @@ export function CompanyFields({
   field: string;
   label: string;
 }) {
-  const optional = <span className="normal-case tracking-normal">(facultatif)</span>;
+  const optional = <span className="font-normal text-muted">(facultatif)</span>;
   const err = (k: keyof CompanyErrors) =>
     errors[k] ? (
-      <p id={`${k}-err`} className="mt-1.5 text-sm text-red-500">
+      <p id={`${k}-err`} className="mt-1.5 text-[15px] text-red-700">
         {errors[k]}
       </p>
     ) : null;

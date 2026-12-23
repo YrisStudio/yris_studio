@@ -2,11 +2,8 @@
 
 import { startTransition, useActionState } from "react";
 import { CheckCircle2, LoaderCircle } from "lucide-react";
+import { lineBtn } from "@/components/ui";
 import type { SettingsState } from "./actions";
-
-export const field =
-  "w-full rounded-lg border border-line-strong bg-panel-2 px-3.5 py-2.5 text-[15px] text-fg outline-none transition placeholder:text-muted/60 focus:border-accent focus:ring-4 focus:ring-accent/15";
-export const label = "mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-muted";
 
 // Un bloc de réglage : titre, description, champs, et message de retour.
 export default function SettingsForm({
@@ -40,11 +37,11 @@ export default function SettingsForm({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="grid gap-6 rounded-2xl border border-line bg-panel p-6 sm:p-8 md:grid-cols-[1fr_1.4fr] md:gap-10"
+      className="grid gap-6 rounded-tile bg-panel p-6 sm:p-8 md:grid-cols-[1fr_1.4fr] md:gap-12"
     >
       <div>
-        <h2 className="text-lg font-medium tracking-tight">{title}</h2>
-        <p className="mt-1.5 text-sm text-muted">{description}</p>
+        <h2 className="rond text-[21px] font-semibold tracking-[-0.015em]">{title}</h2>
+        <p className="mt-1.5 text-[16px] text-muted">{description}</p>
       </div>
       <div className="space-y-4">
         {children}
@@ -52,13 +49,9 @@ export default function SettingsForm({
         {state.message && (
           <p
             role={state.status === "error" ? "alert" : "status"}
-            className={`flex items-start gap-2 rounded-lg px-4 py-3 text-sm ${
-              state.status === "error"
-                ? "border border-red-500/30 bg-red-500/10 text-red-600"
-                : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
-            }`}
+            className={`flex items-start gap-2 rounded-2xl px-4 py-3 ${state.status === "error" ? "bg-red-50 text-red-800" : "bg-accent/10 text-accent"}`}
           >
-            {state.status === "success" && <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden />}
+            {state.status === "success" && <CheckCircle2 size={20} className="mt-0.5 shrink-0" aria-hidden />}
             {state.message}
           </p>
         )}
@@ -67,9 +60,9 @@ export default function SettingsForm({
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-lg bg-fg px-5 py-2.5 text-sm font-medium text-bg transition hover:opacity-85 disabled:opacity-60"
+            className={lineBtn}
           >
-            {pending && <LoaderCircle size={15} className="animate-spin" aria-hidden />}
+            {pending && <LoaderCircle size={18} className="animate-spin" aria-hidden />}
             {submitLabel}
           </button>
         </div>

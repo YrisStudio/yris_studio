@@ -34,11 +34,11 @@ export default function FavoriteButton({ slug, initial, name }: { slug: string; 
       disabled={pending}
       aria-pressed={favorite}
       aria-label={favorite ? `Retirer ${name} des favoris` : `Ajouter ${name} aux favoris`}
-      className="grid size-9 place-items-center rounded-full border border-line bg-panel-2/90 backdrop-blur transition-all hover:scale-110 hover:border-accent active:scale-95"
+      className="grid size-11 place-items-center rounded-full bg-bg/85 backdrop-blur transition hover:scale-105 focus-visible:outline-3 focus-visible:outline-accent active:scale-95"
     >
       <Heart
-        size={16}
-        className={`transition-all duration-300 ${favorite ? "scale-110 fill-accent text-accent" : "text-muted"}`}
+        size={20}
+        className={`transition-all duration-300 ${favorite ? "scale-110 fill-accent text-accent" : "text-fg"}`}
         aria-hidden
       />
     </button>
