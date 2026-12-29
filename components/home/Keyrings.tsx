@@ -20,7 +20,7 @@ export default function Keyrings() {
       </ul>
       <Link
         href={`/demande?type=projet&perso=${encodeURIComponent("Des porte-clés en plusieurs exemplaires. Combien, pour quand, et ce qu'il faut écrire dessus : ")}`}
-        className="group mt-8 flex flex-wrap items-center justify-between gap-4 rounded-tile bg-panel px-7 py-7 transition hover:bg-[#eceeed] focus-visible:outline-3 focus-visible:outline-accent sm:px-9"
+        className="group mt-8 flex flex-wrap items-center justify-between gap-4 rounded-tile bg-panel px-7 py-7 transition hover:bg-panel-3 focus-visible:outline-3 focus-visible:outline-accent sm:px-9"
       >
         <span>
           <span className="titre block text-[22px]">Il vous en faut dix, ou cent ?</span>

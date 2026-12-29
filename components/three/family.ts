@@ -6,7 +6,7 @@ import { forge, forget } from "./forge";
 import { Item, type Look } from "./items";
 import type { Built, ModelInput } from "./models";
 import { crossText } from "./crossed";
-import { corners, FADE, fit } from "./player";
+import { corners, FADE, fit, Glow } from "./player";
 import { Rain } from "./rain";
 import { lathe } from "./shapes";
 import type { Confetti } from "@/lib/moments";
@@ -35,6 +35,8 @@ const CAST: Cast[] = [
 const POT = 0, LANTERN = 1, CROSSED = 2, CHAIN = 3; // rangs dans CAST
 const ORDER = [POT, CROSSED, CHAIN, LANTERN]; // le prénom passe d'un objet à l'autre dans cet ordre
 const ROW = 95; // longueur de la rangée de prénoms croisés pour « Léa », le prénom de l'image fixe
+// D'où vient la lumière : du plafond le jour, du photophore la nuit.
+const SUN = new THREE.Vector3(-0.5, 1.2, 0.72), CANDLE = new THREE.Vector3(1, 0.52, 0.42);
 
 export class FamilyPlayer implements Player {
   readonly stage: Stage;
@@ -53,6 +55,12 @@ export class FamilyPlayer implements Player {
   private eye = new THREE.Vector2();
   private ray = new THREE.Raycaster();
   private rain = new Rain();
+  private night = false; // le site est en mode nuit
+  private dusk = 0; // 0 : plein jour, 1 : pièce sombre
+  private warm = false; // la bougie a pris le relais
+  private glow: Glow | null = null;
+  private asked: { face: Face; name: string } | null = null; // dernier prénom demandé
+  private lampName = ""; // celui que porte le photophore
   ready = false; // les quatre objets sont construits : l'image fixe peut s'effacer
   onHover?: (id: string | null, x: number, y: number) => void;
 
@@ -94,19 +102,34 @@ export class FamilyPlayer implements Player {
   }
 
   set(face: Face, name: string) {
-    for (const i of ORDER) {
-      const m = this.cast[i], c = CAST[i], input = c.input(name);
-      // Le prénom du photophore ne se lit qu'allumé : inutile de le refaire en plein jour.
-      if (i === LANTERN && m.item.built) continue;
-      const done = (built: Built) => {
-        this.wait[i] = () => {
-          m.item.show(built, face, input, { ...c.look, iris: /^yris$/i.test(name) });
-          m.item.group.visible = true;
-        };
-      };
-      forge({ who: m, face, input, done, near: () => this.stage.seen });
-    }
+    this.asked = { face, name };
+    // Le prénom du photophore ne se lit qu'allumé : inutile de le refaire en plein jour.
+    for (const i of ORDER) if (i !== LANTERN || this.night || !this.cast[i].item.built) this.make(i, face, name);
     this.gap = 0;
+  }
+
+  private make(i: number, face: Face, name: string) {
+    const m = this.cast[i], c = CAST[i], input = c.input(name);
+    if (i === LANTERN) this.lampName = name;
+    const done = (built: Built) => {
+      this.wait[i] = () => {
+        m.item.show(built, face, input, { ...c.look, iris: /^yris$/i.test(name) });
+        m.item.group.visible = true;
+        if (i === LANTERN) this.shade(!this.warm);
+      };
+    };
+    forge({ who: m, face, input, done, near: () => this.stage.seen });
+  }
+
+  // Jour ou nuit, comme le reste du site. La nuit, la pièce s'assombrit, puis la bougie s'allume.
+  lights(night: boolean) {
+    this.night = night;
+    if (this.since < 0) this.dusk = night ? 1 : 0; // pas encore à l'écran : pas de fondu
+    if (night && this.asked && this.asked.name !== this.lampName) this.make(LANTERN, this.asked.face, this.asked.name);
+  }
+  // Un photophore allumé ne fait pas d'ombre : c'est lui qui éclaire.
+  private shade(on: boolean) {
+    this.cast[LANTERN].item.group.traverse((o) => (o.castShadow = on));
   }
 
   point(nx: number, ny: number, speed?: { x: number; y: number }) {
@@ -200,6 +223,7 @@ export class FamilyPlayer implements Player {
     });
     if (this.rain.tick(dt)) moved = true;
     if (moved) stage.shadowsDirty = true;
+    this.light(dt, live);
 
     // Le cadre tient compte des objets à leur place finale, pas pendant leur arrivée.
     const pts: THREE.Vector3[] = [];
@@ -219,13 +243,37 @@ export class FamilyPlayer implements Player {
     cam.near = cz * 0.3;
     cam.far = cz * 5;
     cam.updateProjectionMatrix();
-    if (!this.framed) {
-      this.framed = true;
-      stage.light(new THREE.Vector3(0, 70, 0), 235, true, new THREE.Vector3(-0.5, 1.2, 0.72));
-    }
+    this.glow?.update(cam, this.cast[LANTERN].item.u.uNight.value);
     return true;
   }
   private framed = false;
+
+  // Une seule lumière à ombre : celle du plafond s'éteint, puis elle repart du photophore, en plus chaud.
+  private light(dt: number, live: boolean) {
+    const { stage } = this, lamp = this.cast[LANTERN].item;
+    this.dusk += ((this.night ? 1 : 0) - this.dusk) * (1 - Math.exp(-dt * 5));
+    const warm = this.night && this.dusk > 0.9, n = lamp.u.uNight.value;
+    lamp.night = warm && live ? 1 : 0;
+    if (!this.framed || warm !== this.warm) {
+      this.framed = true;
+      this.warm = warm;
+      this.shade(!warm);
+      stage.light(new THREE.Vector3(0, 70, 0), 235, true, warm ? CANDLE : SUN);
+      stage.key.color.set(warm ? "#ffa95c" : "#fffaf2");
+      // Les ombres de la bougie se posent sur la lumière de la table, celles du jour directement sur la page.
+      stage.floor.renderOrder = warm ? -0.4 : -2;
+      stage.floor.material.color.set(warm ? "#060504" : "#10201a");
+    }
+    if (warm && !this.glow) {
+      this.glow = new Glow(lamp.u);
+      stage.scene.add(this.glow.group);
+    }
+    this.glow?.group.position.copy(lamp.group.position).setY(0);
+    stage.scene.environmentIntensity = 0.92 * (1 - 0.62 * this.dusk);
+    lamp.veil(0.8 * n);
+    stage.key.intensity = warm ? 2.3 * n * lamp.u.uFlame.value.w : 2.1 * (1 - this.dusk);
+    stage.floor.material.opacity = warm ? 0.55 * n : 0.17 * (1 - this.dusk);
+  }
 
   dispose() {
     this.cast.forEach((m) => {
@@ -233,6 +281,7 @@ export class FamilyPlayer implements Player {
       m.item.dispose();
     });
     this.rain.clear();
+    this.glow?.dispose();
     this.stand.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
     });

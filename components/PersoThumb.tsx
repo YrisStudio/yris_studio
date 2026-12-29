@@ -91,7 +91,7 @@ export default function PersoThumb({ product, live = true, className = "" }: { p
   }, [live]);
 
   return (
-    <div ref={box} className={`relative ${className}`}>
+    <div ref={box} className={`lueur relative ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- photo prise par le site, déjà à la bonne taille */}
       <img src={named && shot ? shot.src : persoImage(product)} alt="" width={640} height={640} loading="lazy" className="size-full object-contain" />
       {hover && <ObjectView product={product} values={values} label="" idle still props={false} className="!absolute inset-0 bg-panel" />}

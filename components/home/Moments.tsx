@@ -71,7 +71,7 @@ function Card({ m, big }: { m: NextMoment; big: boolean }) {
           {PERSO_QUOTE ? "Demandez votre devis" : "Commandez"} avant le <strong className="font-semibold">{longDay(m.before)}</strong> pour le recevoir à temps.
         </p>
         <div className={`mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 ${big ? "" : "max-sm:-ml-1"}`}>
-          <Link href={persoHref(product)} className={big ? mainBtn : "rond rounded-full bg-bg px-5 py-2.5 text-[16px] font-semibold transition hover:bg-fg hover:text-bg"}>
+          <Link href={persoHref(product)} className={big ? mainBtn : "rond rounded-full bg-lift px-5 py-2.5 text-[16px] font-semibold transition hover:bg-fg hover:text-bg"}>
             {PERSO_QUOTE ? `Créer : ${product.short}` : `${product.short}, ${fromPrice(product)}`}
           </Link>
           <button type="button" onClick={() => reminder(m)} className="rond inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[16px] font-medium text-muted transition hover:text-fg focus-visible:outline-3 focus-visible:outline-accent">

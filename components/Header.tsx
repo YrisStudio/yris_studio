@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, ShoppingBag, UserRound, X } from "lucide-react";
+import ThemeButton from "@/components/ThemeButton";
 import { mainBtn } from "@/components/ui";
 import { cartCount, setCartOpen, useCart } from "@/lib/cart";
 import { useEspace } from "@/lib/espace";
@@ -88,6 +89,7 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-0.5 justify-self-end">
+          <ThemeButton className={icon} />
           {loggedIn !== null && (
             <Link href={account.href} aria-label={account.label} title={account.label} className={`${icon} hidden md:grid`}>
               <UserRound size={22} strokeWidth={1.8} aria-hidden />

@@ -7,6 +7,10 @@
   --color-bg: #0b0b0a;
   --color-panel: #121211;
   --color-panel-2: #191917;
+  /* Tuile survolée, pastille posée sur une tuile, liseré des ronds de couleur. */
+  --color-panel-3: #201f1d;
+  --color-lift: #0b0b0a;
+  --color-rim: rgb(255 255 255 / 0.25);
   --color-line: rgb(255 255 245 / 0.08);
   --color-line-strong: rgb(255 255 245 / 0.15);
   --color-fg: #f2f2ef;
@@ -80,6 +84,9 @@ button:disabled {
   --color-bg: #ffffff;
   --color-panel: #f4f5f4;
   --color-panel-2: #ffffff;
+  --color-panel-3: #eceeed;
+  --color-lift: #ffffff;
+  --color-rim: rgb(0 0 0 / 0.15);
   --color-line: #e5e8e6;
   --color-line-strong: #c8cecb;
   --color-fg: #121614;
@@ -110,6 +117,107 @@ body:has(> .theme-site) {
 .theme-site ::selection {
   background: #bbf7d0;
   color: #052e16;
+}
+
+/* La nuit, avec le bouton de l'en-tête (lib/theme.ts) : le même studio, lumières éteintes. */
+[data-theme="nuit"] .theme-site {
+  --color-bg: #0e1110;
+  --color-panel: #191e1b;
+  --color-panel-2: #141816;
+  --color-panel-3: #222825;
+  --color-lift: #2b322f;
+  --color-rim: rgb(255 255 255 / 0.28);
+  --color-line: #262c29;
+  --color-line-strong: #434b47;
+  --color-fg: #f1f4f2;
+  --color-muted: #a8b0ac;
+  --color-accent: #4ade80;
+  --color-accent-2: #86efac;
+  --color-on-accent: #052e16;
+  /* Messages d'erreur et d'attention : clairs sur foncé. */
+  --color-red-50: #35191a;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-amber-50: #33270f;
+  --color-amber-950: #fde68a;
+  color-scheme: dark;
+}
+html[data-theme="nuit"]:has(.theme-site) {
+  color-scheme: dark;
+}
+[data-theme="nuit"] body:has(> .theme-site) {
+  background: #0e1110;
+  color: #f1f4f2;
+}
+
+/* Une lumière douce derrière chaque objet : même un objet noir se détache. */
+[data-theme="nuit"] .lueur {
+  background-image: radial-gradient(closest-side, rgb(255 255 255 / 0.11), transparent);
+}
+/* Le vert vif reste aux boutons : en grand aplat, il éblouirait. */
+[data-theme="nuit"] .carte-verte {
+  background: #14432b;
+  color: #dcfbe7;
+}
+/* L'image d'attente de l'accueil, dans la pénombre où la 3D va prendre sa place. */
+[data-theme="nuit"] .scene-accueil picture {
+  filter: brightness(0.66);
+}
+/* La lumière du photophore et les ombres s'éteignent avant les bords de la scène d'accueil. */
+@media (min-width: 40rem) {
+  [data-theme="nuit"] .scene-accueil canvas {
+    mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
+  }
+}
+
+/* Le bouton : le soleil se couche, la lune se lève. */
+.jour-nuit {
+  overflow: hidden;
+}
+.jour-nuit svg {
+  grid-area: 1 / 1;
+  transition:
+    translate 0.7s cubic-bezier(0.34, 1.35, 0.64, 1),
+    rotate 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s;
+}
+.jour-nuit .lune,
+[data-theme="nuit"] .jour-nuit .soleil {
+  translate: 0 170%;
+  rotate: -70deg;
+  opacity: 0;
+}
+[data-theme="nuit"] .jour-nuit .soleil {
+  rotate: 90deg;
+}
+[data-theme="nuit"] .jour-nuit .lune {
+  translate: none;
+  rotate: none;
+  opacity: 1;
+}
+
+/* Le passage de l'un à l'autre : le nouveau décor s'ouvre en rond depuis le bouton, toutes les couleurs d'un coup. */
+[data-bascule] :not(.jour-nuit *),
+[data-bascule] ::before,
+[data-bascule] ::after {
+  transition: none !important;
+}
+[data-bascule]::view-transition-old(root),
+[data-bascule]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+[data-bascule]::view-transition-new(root) {
+  animation: bascule 0.75s cubic-bezier(0.45, 0, 0.15, 1) both;
+}
+@keyframes bascule {
+  from {
+    clip-path: circle(0 at var(--bx) var(--by));
+  }
+  to {
+    clip-path: circle(var(--br) at var(--bx) var(--by));
+  }
 }
 
 /* Titres : gras, serrés, coupés de façon équilibrée. */
@@ -149,11 +257,15 @@ body:has(> .theme-site) {
 .tiroir[open]::backdrop {
   background: rgb(18 22 20 / 0.36);
 }
+[data-theme="nuit"] .tiroir[open]::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
 @starting-style {
   .tiroir[open] {
     translate: 100% 0;
   }
-  .tiroir[open]::backdrop {
+  .tiroir[open]::backdrop,
+  [data-theme="nuit"] .tiroir[open]::backdrop {
     background: rgb(18 22 20 / 0);
   }
 }
@@ -280,6 +392,9 @@ summary::-webkit-details-marker {
   --color-bg: #0c0e0a;
   --color-panel: #13160f;
   --color-panel-2: #181c13;
+  --color-panel-3: #1d2217;
+  --color-lift: #0c0e0a;
+  --color-rim: rgb(255 255 255 / 0.25);
   --color-line: rgb(196 204 168 / 0.1);
   --color-line-strong: rgb(196 204 168 / 0.2);
   --color-fg: #ecebe2;
@@ -297,6 +412,10 @@ summary::-webkit-details-marker {
   background-color: var(--color-bg);
   color: var(--color-fg);
   color-scheme: dark;
+}
+/* Toujours sombre : le bouton jour / nuit n'y aurait aucun effet. */
+.theme-site:has(> main .theme-airsoft) > header .jour-nuit {
+  display: none;
 }
 .theme-airsoft :is(.rounded-2xl, .rounded-xl, .rounded-lg, .rounded-md) {
   border-radius: 3px;

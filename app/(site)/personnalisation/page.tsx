@@ -46,7 +46,7 @@ export default function PersonnalisationPage() {
         })}
       </div>
 
-      <Link href="/demande" className="group mt-20 flex flex-wrap items-center justify-between gap-4 rounded-tile bg-panel px-7 py-8 transition hover:bg-[#eceeed] sm:px-10">
+      <Link href="/demande" className="group mt-20 flex flex-wrap items-center justify-between gap-4 rounded-tile bg-panel px-7 py-8 transition hover:bg-panel-3 sm:px-10">
         <span>
           <span className="titre block text-[24px]">Vous ne trouvez pas le vôtre ?</span>
           <span className="mt-1 block text-muted">Un autre objet, un logo, une forme précise : le devis est gratuit, sous 48 heures.</span>

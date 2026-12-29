@@ -47,8 +47,8 @@ export class Glow {
     const mat = (vertexShader: string, fragmentShader: string) =>
       new THREE.ShaderMaterial({
         uniforms: u,
-        vertexShader,
-        fragmentShader,
+        vertexShader: vertexShader.replace("void main(){", "varying vec4 q; void main(){").replace(/\}$/, "q = gl_Position; }"),
+        fragmentShader: fragmentShader.replace("void main(){", "varying vec4 q; void main(){"),
         transparent: true,
         depthWrite: false,
         blending: THREE.CustomBlending,
@@ -56,7 +56,9 @@ export class Glow {
         blendDst: THREE.OneMinusSrcAlphaFactor,
         toneMapped: false,
       });
-    const end = "c = c / (1. + .35 * c); c = pow(c, vec3(1. / 2.2)); gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0., 1.)); }";
+    // La lumière meurt avant le bord de l'image : la scène peut être posée directement sur la page.
+    const edge = "vec2 s = q.xy / q.w; c *= smoothstep(1., .55, abs(s.x)) * smoothstep(-1., -.6, s.y) * smoothstep(1., .35, s.y); ";
+    const end = edge + "c = c / (1. + .35 * c); c = pow(c, vec3(1. / 2.2)); gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0., 1.)); }";
     this.table = new THREE.Mesh(
       new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2),
       mat(

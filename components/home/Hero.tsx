@@ -10,6 +10,7 @@ import { mainBtn } from "@/components/ui";
 import { moments, nextMoments } from "@/lib/moments";
 import { fromPrice, PERSO_QUOTE, persoById, persoHref } from "@/lib/perso";
 import { usePrenom } from "@/lib/prenom";
+import { useTheme } from "@/lib/theme";
 
 const NAMES = ["Léa", "Gabriel", "Inès", "Louis", "Emma"];
 
@@ -21,9 +22,11 @@ export default function Hero() {
   const [held, setHeld] = useState(false); // le visiteur a pris la main
   const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
   const shown = prenom.trim() || demo;
+  const night = useTheme() === "nuit";
 
   const { box, canvas, scene, drawn } = useScene(({ rt, sh, face }) => {
     const p = new rt.FamilyPlayer(sh.env);
+    p.lights(night);
     p.set(face, shown);
     p.onHover = (id, x, y) => setTip(id ? { id, x, y } : null);
     return p;
@@ -36,6 +39,13 @@ export default function Hero() {
     scene.player.set(scene.face, shown);
     scene.view.touch();
   }, [scene, shown]);
+
+  // Le site passe en mode nuit : la pièce s'assombrit et le photophore s'allume.
+  useEffect(() => {
+    if (!scene) return;
+    scene.player.lights(night);
+    scene.view.touch();
+  }, [scene, night]);
 
   // Tant que personne n'écrit, la page se présente toute seule : un prénom se tape, les objets changent.
   useEffect(() => {
@@ -131,7 +141,7 @@ export default function Hero() {
           drawn={drawn}
           role="img"
           aria-label={`Quatre objets imprimés en 3D au prénom de ${shown} : un pot à crayons, une chaîne, un photophore et deux prénoms croisés`}
-          className={`aspect-[390/420] w-full touch-pan-y select-none sm:mt-3 sm:aspect-auto sm:h-[clamp(400px,calc(100svh-404px),660px)] ${hot ? "cursor-pointer" : ""}`}
+          className={`scene-accueil aspect-[390/420] w-full touch-pan-y select-none sm:mt-3 sm:aspect-auto sm:h-[clamp(400px,calc(100svh-404px),660px)] ${hot ? "cursor-pointer" : ""}`}
           onPointerMove={(e) => e.pointerType === "mouse" && point(e, true)}
           onPointerLeave={() => scene?.player.leave()}
           onPointerDown={(e) => {

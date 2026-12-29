@@ -104,7 +104,7 @@ export default function BuyBox({
               <label key={c} className="cursor-pointer" title={c}>
                 <input type="radio" name="color" value={c} checked={color === c} onChange={() => setColor(c)} className="peer sr-only" />
                 <span
-                  className="grid size-10 place-items-center rounded-full ring-1 ring-inset ring-black/15 outline-offset-3 transition hover:scale-108 peer-checked:outline-2 peer-checked:outline-fg peer-focus-visible:outline-3 peer-focus-visible:outline-accent"
+                  className="grid size-10 place-items-center rounded-full ring-1 ring-inset ring-rim outline-offset-3 transition hover:scale-108 peer-checked:outline-2 peer-checked:outline-fg peer-focus-visible:outline-3 peer-focus-visible:outline-accent"
                   style={{ background: swatch(c) }}
                 >
                   {color === c && <Check size={18} strokeWidth={3} className="text-white mix-blend-difference" aria-hidden />}

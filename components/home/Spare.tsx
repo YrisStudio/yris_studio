@@ -51,8 +51,8 @@ export default function Spare() {
         </div>
       </div>
       <div className="relative">
-        <Frame box={box} canvas={canvas} drawn={drawn} role="img" aria-label={fixed ? "Engrenage vert neuf, imprimé en 3D, qui tourne sans accroc" : "Engrenage cassé, trois dents manquent"} className="h-[300px] w-full sm:h-[460px]" />
-        <div role="group" aria-label="État de la pièce" className="absolute bottom-6 left-1/2 flex -translate-x-1/2 rounded-full bg-bg p-1 shadow-[0_6px_24px_rgb(18_22_20/0.1)]">
+        <Frame box={box} canvas={canvas} drawn={drawn} role="img" aria-label={fixed ? "Engrenage vert neuf, imprimé en 3D, qui tourne sans accroc" : "Engrenage cassé, trois dents manquent"} className="lueur h-[300px] w-full sm:h-[460px]" />
+        <div role="group" aria-label="État de la pièce" className="absolute bottom-6 left-1/2 flex -translate-x-1/2 rounded-full bg-lift p-1 shadow-[0_6px_24px_rgb(18_22_20/0.1)]">
           {["Cassée", "Refaite"].map((l, i) => (
             <button
               key={l}

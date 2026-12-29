@@ -47,7 +47,7 @@ export default function EntreprisesPage() {
                 <li key={s.id}>
                   <Link
                     href={`${proQuoteHref(s.id === "rechange" ? "sur-mesure" : "projet")}&service=${s.id}`}
-                    className="group flex h-full flex-col rounded-tile bg-panel p-6 sm:p-7 transition hover:bg-[#eceeed] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="group flex h-full flex-col rounded-tile bg-panel p-6 sm:p-7 transition hover:bg-panel-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <Icon size={28} strokeWidth={1.6} className="text-accent" aria-hidden />
                     <h3 className="rond mt-5 text-[21px] sm:mt-8 font-semibold tracking-[-0.015em]">{s.title}</h3>

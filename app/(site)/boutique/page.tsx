@@ -44,7 +44,7 @@ export default async function BoutiquePage() {
           <li className={rest}>
             <Link
               href="/personnalisation"
-              className="group flex h-full min-h-60 flex-col justify-between gap-10 rounded-tile bg-cta p-7 text-on-cta transition hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-9"
+              className="carte-verte group flex h-full min-h-60 flex-col justify-between gap-10 rounded-tile bg-cta p-7 text-on-cta transition hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-9"
             >
               <span className="titre max-w-[14ch] text-[26px] sm:text-[34px]">{others} autres objets à votre nom</span>
               <ArrowRight size={28} className="transition-transform group-hover:translate-x-1" aria-hidden />

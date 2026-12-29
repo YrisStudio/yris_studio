@@ -99,6 +99,11 @@ export class Item {
     this.u.uIris.value = look.iris ? 1 : 0;
   }
 
+  // Photophore allumé dans une pièce encore visible : sa peau ne montre plus que sa propre lumière (k de 0 à 1).
+  veil(k: number) {
+    this.mats?.skin.color.copy(this.want.skin).multiplyScalar(1 - k);
+  }
+
   private stageFor(model: ModelInput["model"]) {
     this.kind = model;
     const printing = this.opts.printing;

@@ -58,7 +58,7 @@ export default function AuthForm({ next, initialMode, reason }: { next: string; 
         <div className="relative mt-8 grid grid-cols-2 rounded-full bg-panel p-1" role="tablist" aria-label="Type de compte">
           <span
             aria-hidden
-            className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-bg shadow-[0_2px_10px_rgb(18_22_20/0.1)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-lift shadow-[0_2px_10px_rgb(18_22_20/0.1)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{ transform: mode === "inscription" ? "translateX(100%)" : "none" }}
           />
           {(["connexion", "inscription"] as const).map((m) => (

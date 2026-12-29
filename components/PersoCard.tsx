@@ -10,7 +10,7 @@ export default function PersoCard({ product, big = false, shop = false, grow = f
   const price = fromPrice(product);
   return (
     <Link href={persoHref(product)} className="group flex h-full flex-col rounded-tile outline-none focus-visible:ring-3 focus-visible:ring-accent">
-      <div className={`grid place-items-center overflow-hidden rounded-tile bg-panel transition duration-300 group-hover:bg-[#eceeed] ${grow ? "flex-1" : ""}`}>
+      <div className={`grid place-items-center overflow-hidden rounded-tile bg-panel transition duration-300 group-hover:bg-panel-3 ${grow ? "flex-1" : ""}`}>
         <PersoThumb product={product} className={`w-full ${big ? "aspect-[4/3] max-h-[460px]" : "aspect-square"}`} />
       </div>
       {shop ? (

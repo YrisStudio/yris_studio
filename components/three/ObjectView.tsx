@@ -127,7 +127,7 @@ export default function ObjectView({
       role="img"
       aria-label={label}
       tabIndex={still ? undefined : 0}
-      className={`${still ? "" : "cursor-grab touch-pan-y select-none outline-none focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing"} ${className}`}
+      className={`${night ? "" : "lueur"} ${still ? "" : "cursor-grab touch-pan-y select-none outline-none focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing"} ${className}`}
       {...(!still && {
         onPointerDown: (e) => {
           if (!scene || (e.pointerType === "mouse" && e.button)) return;

@@ -87,7 +87,7 @@ export function FinalCta({
         <p className="mx-auto mt-4 max-w-md text-[18px] text-muted">{text}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <PrimaryLink href={primary.href}>{primary.label}</PrimaryLink>
-          <SecondaryLink href={secondary.href} className="!bg-bg hover:!bg-line">
+          <SecondaryLink href={secondary.href} className="!bg-lift hover:!bg-line">
             {secondary.label}
           </SecondaryLink>
         </div>

@@ -24,9 +24,15 @@ export const metadata: Metadata = {
   },
 };
 
+// Mode nuit choisi pendant une visite précédente (lib/theme.ts) : posé avant le premier affichage, sans éclair blanc.
+const nightScript = `try{if(localStorage.getItem("yris-theme")==="nuit")document.documentElement.dataset.theme="nuit"}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`${rond.variable} ${geist.variable} ${geistMono.variable}`} data-scroll-behavior="smooth">
+    <html lang="fr" className={`${rond.variable} ${geist.variable} ${geistMono.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: nightScript }} />
+      </head>
       <body className="flex min-h-screen flex-col antialiased">
         {children}
         <Analytics />

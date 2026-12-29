@@ -95,7 +95,7 @@ export default function CartDrawer() {
       aria-label="Votre panier"
       onClose={() => setCartOpen(false)}
       onClick={(e) => e.target === e.currentTarget && setCartOpen(false)}
-      className="tiroir bg-bg text-fg"
+      className="tiroir bg-panel-2 text-fg"
     >
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between px-6 pb-2 pt-5">

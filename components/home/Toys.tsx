@@ -8,6 +8,7 @@ import ObjectView from "@/components/three/ObjectView";
 import { calm } from "@/components/three/View3D";
 import { fromPrice, PERSO_QUOTE, persoById, persoHref, persoImage, type PersoProduct } from "@/lib/perso";
 import { usePrenom } from "@/lib/prenom";
+import { useTheme } from "@/lib/theme";
 
 const Poster = ({ product }: { product: PersoProduct }) => (
   // eslint-disable-next-line @next/next/no-img-element -- image fixe déjà optimisée, le temps que la 3D arrive
@@ -47,7 +48,7 @@ function Tile({
         <Link
           href={href}
           aria-label={`Personnaliser : ${product.name}`}
-          className={`rond inline-flex shrink-0 items-center gap-1.5 rounded-full px-5 py-2.5 text-[16px] font-semibold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${dark ? "bg-white text-[#121614] hover:bg-white/85" : "bg-bg text-fg hover:bg-fg hover:text-bg"}`}
+          className={`rond inline-flex shrink-0 items-center gap-1.5 rounded-full px-5 py-2.5 text-[16px] font-semibold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${dark ? "bg-white text-[#121614] hover:bg-white/85" : "bg-lift text-fg hover:bg-fg hover:text-bg"}`}
         >
           Personnaliser <ArrowRight size={17} aria-hidden />
         </Link>
@@ -58,7 +59,10 @@ function Tile({
 
 function Lantern() {
   const product = persoById("photophore")!, { values } = useNamed(product);
-  const [night, setNight] = useState(false);
+  // Éteinte d'office si le site est en mode nuit, puis au choix du visiteur.
+  const dark = useTheme() === "nuit";
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const night = chosen ?? dark;
   const box = useRef<HTMLDivElement>(null);
   // La première fois qu'on arrive dessus, la lumière s'éteint toute seule : c'est là que le prénom apparaît.
   useEffect(() => {
@@ -70,7 +74,7 @@ function Lantern() {
         clearTimeout(t);
         if (!e.isIntersecting) return;
         t = setTimeout(() => {
-          setNight(true);
+          setChosen((c) => c ?? true);
           io.disconnect();
         }, 1300);
       },
@@ -96,7 +100,7 @@ function Lantern() {
             role="switch"
             aria-checked={night}
             aria-label="Éteindre la lumière"
-            onClick={() => setNight((n) => !n)}
+            onClick={() => setChosen(!night)}
             className={`relative inline-flex h-11 w-20 items-center rounded-full p-1 transition-colors duration-500 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${night ? "bg-white/20" : "bg-line-strong"}`}
           >
             <span className={`grid size-9 place-items-center rounded-full bg-white text-[#121614] shadow transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] ${night ? "translate-x-9" : ""}`}>

@@ -55,9 +55,9 @@ export default function Series() {
 
   return (
     <div className="relative mt-12 overflow-hidden rounded-tile bg-panel text-center sm:mt-16">
-      <Frame box={box} canvas={canvas} drawn={drawn} role="img" aria-label={`${steps[level].n} équerre${level ? "s" : ""} de fixation imprimée${level ? "s" : ""} en 3D`} className="h-[380px] w-full sm:h-[560px]" />
+      <Frame box={box} canvas={canvas} drawn={drawn} role="img" aria-label={`${steps[level].n} équerre${level ? "s" : ""} de fixation imprimée${level ? "s" : ""} en 3D`} className="lueur h-[380px] w-full sm:h-[560px]" />
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 px-5 pb-6 sm:pb-8">
-        <div role="group" aria-label="Quantité" className="flex rounded-full bg-bg p-1 shadow-[0_6px_24px_rgb(18_22_20/0.1)]">
+        <div role="group" aria-label="Quantité" className="flex rounded-full bg-lift p-1 shadow-[0_6px_24px_rgb(18_22_20/0.1)]">
           {steps.map((s, i) => (
             <button
               key={s.n}

@@ -158,7 +158,7 @@ export default function CartView({
                     <p className="shrink-0 tabular-nums">{formatPrice(l.qty * l.unit)}</p>
                   </div>
                   <p className="mt-1 text-[15px] leading-snug text-muted">
-                    {l.product.colors.length > 0 && <span className="mr-1.5 inline-block size-3 rounded-full align-[-1px] ring-1 ring-inset ring-black/15" style={{ background: swatch(l.color) }} aria-hidden />}
+                    {l.product.colors.length > 0 && <span className="mr-1.5 inline-block size-3 rounded-full align-[-1px] ring-1 ring-inset ring-rim" style={{ background: swatch(l.color) }} aria-hidden />}
                     {l.detail || l.color}
                   </p>
                   <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-3">

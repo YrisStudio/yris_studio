@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Hand, Moon, Sun } from "lucide-react";
 import ObjectView, { type Size } from "@/components/three/ObjectView";
 import { persoImage, type PersoProduct, type PersoValues } from "@/lib/perso";
+import { useTheme } from "@/lib/theme";
 
 const cm = (mm: number) => (mm / 10).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 const sizeText = (s: Size) => [s.w, s.h, s.d].filter((v): v is number => !!v).map(cm).join(" × ") + " cm";
@@ -12,7 +13,10 @@ const sizeText = (s: Size) => [s.w, s.h, s.d].filter((v): v is number => !!v).ma
 export default function Stage({ product, values, className = "" }: { product: PersoProduct; values: PersoValues; className?: string }) {
   const { model, text, text2, sample, sample2 } = product.preview;
   const [size, setSize] = useState<Size | null>(null);
-  const [night, setNight] = useState(false);
+  // Photophore : allumé d'office si le site est en mode nuit, puis au choix du visiteur.
+  const dark = useTheme() === "nuit";
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const night = model === "photophore" && (chosen ?? dark);
   const [side, setSide] = useState<0 | 1>(0);
   const [touched, setTouched] = useState(false);
   const names = [values[text] || sample, text2 ? values[text2] || sample2 || "" : ""];
@@ -46,7 +50,7 @@ export default function Stage({ product, values, className = "" }: { product: Pe
         }
       />
       {size && size.w > 0 && (
-        <span className={`pointer-events-none absolute right-4 top-4 rounded-full px-3 py-1 text-[14px] tabular-nums ${night ? "bg-white/10 text-white/70" : "bg-bg/80 text-muted"}`}>
+        <span className={`pointer-events-none absolute right-4 top-4 rounded-full px-3 py-1 text-[14px] tabular-nums ${night ? "bg-white/10 text-white/70" : "bg-lift/80 text-muted"}`}>
           {sizeText(size)}
         </span>
       )}
@@ -56,14 +60,14 @@ export default function Stage({ product, values, className = "" }: { product: Pe
           type="button"
           role="switch"
           aria-checked={night}
-          onClick={() => setNight((n) => !n)}
+          onClick={() => setChosen(!night)}
           className={`${pill} inline-flex items-center gap-2.5 whitespace-nowrap rounded-full px-5 py-3 text-[16px] font-semibold shadow-[0_6px_24px_rgb(18_22_20/0.14)] transition active:scale-[0.98] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${night ? "bg-white text-[#121614] hover:bg-white/90" : "bg-fg text-bg hover:opacity-90"}`}
         >
           {night ? <Sun size={19} aria-hidden /> : <Moon size={19} aria-hidden />}
           {night ? "Rallumer la pièce" : "Éteindre la lumière"}
         </button>
       ) : model === "croises" ? (
-        <div role="group" aria-label="Côté montré" className={`${pill} flex max-w-[calc(100%-2rem)] rounded-full bg-bg p-1 shadow-[0_6px_24px_rgb(18_22_20/0.12)]`}>
+        <div role="group" aria-label="Côté montré" className={`${pill} flex max-w-[calc(100%-2rem)] rounded-full bg-lift p-1 shadow-[0_6px_24px_rgb(18_22_20/0.12)]`}>
           {names.map((n, i) => (
             <button
               key={i}
@@ -78,7 +82,7 @@ export default function Stage({ product, values, className = "" }: { product: Pe
         </div>
       ) : (
         <p
-          className={`${pill} pointer-events-none inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-bg/80 px-4 py-2 text-[15px] text-muted transition-opacity duration-500 ${touched ? "opacity-0" : ""}`}
+          className={`${pill} pointer-events-none inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-lift/80 px-4 py-2 text-[15px] text-muted transition-opacity duration-500 ${touched ? "opacity-0" : ""}`}
         >
           <Hand size={17} aria-hidden /> {model === "chaine" ? "Attrapez-la et secouez" : "Faites-le tourner"}
         </p>
