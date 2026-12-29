@@ -3,9 +3,8 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, ExternalLink, FileText, ImagePlus, LoaderCircle, Printer, RotateCcw, Tag, Truck, X } from "lucide-react";
-import { issueInvoice, refundOrder, removeOrderPhoto, shipOrder, uploadOrderPhoto, type ExtraState } from "../extra-actions";
-import { carriers, carrierTrackingUrl } from "@/lib/shipping";
+import { Camera, FileText, ImagePlus, LoaderCircle, Printer, RotateCcw, X } from "lucide-react";
+import { issueInvoice, refundOrder, removeOrderPhoto, uploadOrderPhoto, type ExtraState } from "../extra-actions";
 import { formatPrice } from "@/lib/site";
 import { shrinkImage } from "@/lib/storage";
 
@@ -131,49 +130,6 @@ export function InvoiceBox({ id, number, date, canIssue }: { id: string; number:
       <div className="w-full">
         <Msg state={msg} />
       </div>
-    </div>
-  );
-}
-
-// Expédition : transporteur + numéro de suivi, puis étiquette à imprimer.
-export function ShippingBox({ id, carrier, tracking, shippedAt }: { id: string; carrier: string | null; tracking: string | null; shippedAt: string | null }) {
-  const [state, action, pending] = useActionState<ExtraState, FormData>(shipOrder.bind(null, id), { status: "idle" });
-  const [edit, setEdit] = useState(!tracking);
-  const url = carrier && tracking ? carrierTrackingUrl(carrier, tracking) : null;
-  return (
-    <div className="space-y-2.5">
-      {tracking && !edit ? (
-        <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <Truck size={14} className="text-muted" aria-hidden />
-          <span>{carrier}</span>
-          <span className="font-mono">{tracking}</span>
-          {shippedAt && <span className="text-muted">· parti le {new Date(shippedAt).toLocaleDateString("fr-FR")}</span>}
-          {url && (
-            <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
-              Suivre <ExternalLink size={11} aria-hidden />
-            </a>
-          )}
-          <button type="button" onClick={() => setEdit(true)} className="ml-auto text-[12px] text-muted hover:text-fg">
-            Modifier
-          </button>
-        </div>
-      ) : (
-        <form action={action} className="grid grid-cols-2 gap-2 sm:grid-cols-[150px_1fr_auto]">
-          <select name="carrier" defaultValue={carrier ?? "Colissimo"} aria-label="Transporteur" className={field}>
-            {carriers.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <input name="tracking" defaultValue={tracking ?? ""} required placeholder="Numéro de suivi" aria-label="Numéro de suivi" className={`${field} font-mono`} />
-          <button type="submit" disabled={pending} className={`${btn} col-span-2 bg-fg text-bg hover:text-bg sm:col-span-1`}>
-            {pending ? <LoaderCircle size={13} className="animate-spin" aria-hidden /> : <Truck size={13} aria-hidden />} Expédié
-          </button>
-        </form>
-      )}
-      <Msg state={state} />
-      <Link href={`/imprimer/etiquette/${id}`} target="_blank" className={btn}>
-        <Tag size={13} aria-hidden /> Étiquette d&apos;expédition
-      </Link>
     </div>
   );
 }

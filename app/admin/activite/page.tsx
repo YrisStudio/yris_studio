@@ -3,7 +3,7 @@ import PageHeader from "../PageHeader";
 import { getActivity } from "@/lib/activity";
 import { requireAdmin } from "@/lib/admin";
 
-export const metadata = { title: "Journal d'activité" };
+export const metadata = { title: "Historique" };
 
 const day = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 const time = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
@@ -22,7 +22,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader title="Journal d'activité" description="Tout ce que l'équipe fait dans le gestionnaire, du plus récent au plus ancien." />
+      <PageHeader title="Historique" description="Tout ce que l'équipe fait dans le gestionnaire, du plus récent au plus ancien." />
       <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filtrer par personne">
         {[null, ...people].map((p) => (
           <Link

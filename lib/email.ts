@@ -262,7 +262,7 @@ export function sendStatusUpdate(p: {
       }),
       text: `${plain(intro)}\n\nRéférence : ${ref}\nStatut : ${status}${p.status === "annulée" ? "" : `\nPrix : ${p.priceLabel ?? "à confirmer"}`}\n\n${link}\n\nUne question ? Répondez simplement à cet email.\nL'équipe Yris Studio`,
     },
-    `statut-${p.orderId}-${p.status}`,
+    `statut-${p.orderId}-${p.status}${p.status === "devis envoyé" ? `-${(p.priceLabel ?? "").replace(/\D/g, "")}` : ""}`,
   );
 }
 

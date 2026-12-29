@@ -52,13 +52,15 @@ export default function QuoteBuilder({
   };
 
   function submit(send: boolean) {
-    if (send && !confirm(`Envoyer le devis de ${formatPrice(quote.totalCents)} au client ?`)) return;
+    if (send && !confirm(`Le client va recevoir un email avec le prix : ${formatPrice(quote.totalCents)}. Envoyer ?`)) return;
     start(async () => {
       const res = await saveQuote(id, inputs, send);
       setMessage({ ok: res.status !== "error", text: res.message ?? "" });
     });
   }
 
+  // Une fois l'impression lancée, on ne renvoie plus de devis.
+  const canSend = status === "reçue" || status === "devis envoyé";
   const ready = inputs.grams > 0 || inputs.hours > 0;
   const marginPct = quote.totalCents > 0 ? Math.round(((quote.piecesCents - quote.discountCents - quote.costCents) / Math.max(1, quote.piecesCents - quote.discountCents)) * 100) : 0;
 
@@ -105,7 +107,7 @@ export default function QuoteBuilder({
         <p className="col-span-2 text-[11.5px] text-muted sm:col-span-3">
           Grammes et heures : ceux affichés par Bambu Studio après le découpage. Tarifs modifiables dans{" "}
           <Link href="/admin/parametres" className="text-fg/80 underline decoration-line-strong underline-offset-2 hover:text-accent">
-            Paramètres
+            Réglages
           </Link>
           .
         </p>
@@ -159,8 +161,9 @@ export default function QuoteBuilder({
             disabled={pending || !ready}
             className="rounded-md border border-line-strong px-3 py-1.5 text-[12.5px] transition hover:bg-fg/5 disabled:opacity-50"
           >
-            Enregistrer le devis
+            Garder ce prix, sans email
           </button>
+{canSend && (
           <button
             type="button"
             onClick={() => submit(true)}
@@ -168,8 +171,9 @@ export default function QuoteBuilder({
             className="inline-flex items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[12.5px] font-medium text-on-accent transition hover:brightness-110 disabled:opacity-50"
           >
             {pending ? <LoaderCircle size={13} className="animate-spin" aria-hidden /> : <Send size={13} aria-hidden />}
-            {status === "reçue" ? "Envoyer le devis au client" : "Enregistrer et passer en « Devis envoyé »"}
+            Envoyer ce prix au client
           </button>
+          )}
         </div>
         {!ready && <p className="mt-2 text-[11.5px] text-muted">Indiquez au moins les grammes ou les heures.</p>}
         {message?.text && (

@@ -3,7 +3,7 @@ import RecurringView, { type Recurring } from "./RecurringView";
 import { requireAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Commandes récurrentes" };
+export const metadata = { title: "Commandes régulières" };
 
 // Clients pros qui recommandent régulièrement la même chose (garage : 200 clips par mois…).
 export default async function RecurringPage() {
@@ -18,7 +18,7 @@ export default async function RecurringPage() {
   const due = list.filter((r) => r.active && r.next_on <= today).length;
   return (
     <div>
-      <PageHeader title="Commandes récurrentes" description={`${list.length} modèle(s)${due ? ` · ${due} à créer aujourd'hui` : ""}`} />
+      <PageHeader title="Commandes régulières" description={`${list.length} modèle(s)${due ? ` · ${due} à créer aujourd'hui` : ""}`} />
       <RecurringView list={list} today={today} pros={(clients ?? []) as { email: string; name: string | null; company: string | null }[]} />
     </div>
   );

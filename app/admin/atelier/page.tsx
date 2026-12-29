@@ -5,7 +5,7 @@ import { getPrintJobs, getPrinters } from "@/lib/atelier-server";
 import { getTariffs } from "@/lib/settings";
 import { getStock } from "@/lib/stock-server";
 
-export const metadata = { title: "Atelier" };
+export const metadata = { title: "Impressions" };
 
 export default async function AdminAtelier() {
   await requireAdmin();
@@ -16,7 +16,7 @@ export default async function AdminAtelier() {
   return (
     <div>
       <PageHeader
-        title="Atelier"
+        title="Impressions"
         description={`${printers.length} imprimante(s) · ${running} en cours · ${queued} dans la file`}
       />
       <AtelierView

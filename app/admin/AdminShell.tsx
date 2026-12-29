@@ -41,36 +41,36 @@ import {
 import { signOut } from "@/app/(site)/connexion/actions";
 import { searchAdmin, type SearchHit } from "./search";
 
-type Item = { href: string; label: string; icon: LucideIcon; count?: number; alert?: boolean; keywords?: string };
+type Item = { href: string; label: string; hint?: string; icon: LucideIcon; count?: number; alert?: boolean; keywords?: string };
 type Group = { title: string; items: Item[] };
 
-// Menu du gestionnaire : l'essentiel toujours visible, le reste rangé sous « Plus ».
+// Menu du gestionnaire : l'essentiel toujours visible, le reste rangé sous « Tout le reste ».
 const mainItems: Item[] = [
   { href: "/admin", label: "Accueil", icon: LayoutDashboard, keywords: "tableau de bord chiffres" },
   { href: "/admin/commandes", label: "Commandes", icon: Inbox, keywords: "devis kanban" },
   { href: "/admin/produits", label: "Produits", icon: Store, keywords: "boutique articles photos prix couleurs catalogue collections stock statistiques" },
   { href: "/admin/atelier", label: "Impressions", icon: Printer, keywords: "atelier file planning imprimantes bambu ratés maintenance" },
-  { href: "/admin/finances", label: "Finances", icon: Wallet, keywords: "factures dépenses marge urssaf seuils trésorerie export comptable" },
+  { href: "/admin/finances", label: "Argent", icon: Wallet, keywords: "finances factures dépenses marge urssaf seuils trésorerie export comptable" },
 ];
 const moreItems: Item[] = [
-  { href: "/admin/clients", label: "Clients", icon: Users, keywords: "clients pros fiches étiquettes notes" },
-  { href: "/admin/boite", label: "Boîte de réception", icon: Mail, keywords: "mails emails messages contact répondre" },
-  { href: "/admin/sav", label: "SAV", icon: LifeBuoy, keywords: "signalements réclamations retours réimpression" },
-  { href: "/admin/stock", label: "Stock", icon: Cylinder, keywords: "filament bobines consommables buses" },
-  { href: "/admin/promos", label: "Codes promo", icon: Percent, keywords: "réductions parrainage coupons" },
-  { href: "/admin/recurrentes", label: "Récurrentes", icon: Repeat, keywords: "pros abonnement commandes régulières" },
-  { href: "/admin/modeles", label: "Modèles 3D", icon: Boxes, keywords: "stl 3mf bibliothèque fichiers modèles" },
-  { href: "/admin/newsletter", label: "Newsletter", icon: Newspaper, keywords: "abonnés emails envoi" },
-  { href: "/admin/calendrier", label: "Calendrier", icon: CalendarDays, keywords: "planning dates livraisons agenda" },
-  { href: "/admin/todo", label: "To-do", icon: ListTodo, keywords: "tâches idées qui fait quoi" },
-  { href: "/admin/projets", label: "Projets", icon: FolderKanban, keywords: "kanban chantiers salon partenariat" },
-  { href: "/admin/activite", label: "Journal", icon: History, keywords: "activité historique qui a fait quoi" },
-  { href: "/admin/outils", label: "Outils", icon: Wrench, keywords: "calculateur prix qr code" },
-  { href: "/admin/parametres", label: "Paramètres", icon: Settings, keywords: "tarifs prix réglages entreprise siret adresse" },
+  { href: "/admin/clients", label: "Clients", hint: "Leurs fiches et leurs commandes", icon: Users, keywords: "clients pros fiches étiquettes notes" },
+  { href: "/admin/boite", label: "Messages", hint: "Les emails reçus", icon: Mail, keywords: "boîte de réception mails emails messages contact répondre" },
+  { href: "/admin/sav", label: "Problèmes clients", hint: "Pièce cassée, retour, réclamation", icon: LifeBuoy, keywords: "sav signalements réclamations retours réimpression" },
+  { href: "/admin/stock", label: "Filament et stock", hint: "Ce qu'il reste, ce qu'il faut racheter", icon: Cylinder, keywords: "stock filament bobines consommables buses" },
+  { href: "/admin/promos", label: "Codes promo", hint: "Créer une réduction", icon: Percent, keywords: "réductions parrainage coupons" },
+  { href: "/admin/recurrentes", label: "Commandes régulières", hint: "Les pros qui recommandent souvent", icon: Repeat, keywords: "récurrentes pros abonnement commandes régulières" },
+  { href: "/admin/modeles", label: "Fichiers 3D", hint: "Ta bibliothèque de modèles", icon: Boxes, keywords: "modèles 3d stl 3mf bibliothèque fichiers modèles" },
+  { href: "/admin/newsletter", label: "Email à tous", hint: "Écrire à tous les inscrits", icon: Newspaper, keywords: "newsletter abonnés emails envoi" },
+  { href: "/admin/calendrier", label: "Calendrier", hint: "Les dates promises", icon: CalendarDays, keywords: "planning dates livraisons agenda" },
+  { href: "/admin/todo", label: "Liste de tâches", hint: "Ce que l'équipe doit faire", icon: ListTodo, keywords: "to-do tâches idées qui fait quoi" },
+  { href: "/admin/projets", label: "Projets", hint: "Salons, partenariats, idées", icon: FolderKanban, keywords: "kanban chantiers salon partenariat" },
+  { href: "/admin/activite", label: "Historique", hint: "Qui a fait quoi", icon: History, keywords: "journal activité historique qui a fait quoi" },
+  { href: "/admin/outils", label: "Outils", hint: "Calculer un prix, créer un QR code", icon: Wrench, keywords: "calculateur prix qr code" },
+  { href: "/admin/parametres", label: "Réglages", hint: "Tarifs, textes des emails, équipe", icon: Settings, keywords: "paramètres tarifs prix réglages entreprise siret adresse" },
 ];
 const allGroups: Group[] = [
   { title: "Principal", items: mainItems },
-  { title: "Plus", items: moreItems },
+  { title: "Tout le reste", items: moreItems },
 ];
 
 // Menu replié : préférence gardée sur cet appareil (localStorage), lue sans décalage à l'affichage.
@@ -105,7 +105,7 @@ const tabs: Item[] = [
   { href: "/admin", label: "Accueil", icon: LayoutDashboard },
   { href: "/admin/commandes", label: "Commandes", icon: Inbox },
   { href: "/admin/produits", label: "Produits", icon: Store },
-  { href: "/admin/atelier", label: "Atelier", icon: Printer },
+  { href: "/admin/atelier", label: "Impressions", icon: Printer },
 ];
 
 function useIsActive() {
@@ -176,8 +176,8 @@ export default function AdminShell({ email, name, manager, children }: { email: 
 
   const current = groups.flatMap((g) => g.items).find((it) => isActive(it.href)) ?? groups.flatMap((g) => g.items).find((it) => isActive(it.href, true));
   const section = groups.find((g) => g.items.includes(current!))?.title;
-  // « Plus » s'ouvre tout seul quand on est sur une de ses pages.
-  const showMore = moreOpen || section === "Plus";
+  // « Tout le reste » s'ouvre tout seul quand on est sur une de ses pages.
+  const showMore = moreOpen || section === "Tout le reste";
 
   const sidebar = (mobile: boolean) => {
     const mini = collapsed && !mobile;
@@ -229,7 +229,7 @@ export default function AdminShell({ email, name, manager, children }: { email: 
                     <button
                       type="button"
                       onClick={() => setMoreOpen((o) => !o)}
-                      title={open ? "Masquer" : "Plus"}
+                      title={open ? "Masquer" : "Tout le reste"}
                       aria-expanded={open}
                       className="mb-1 flex w-full justify-center rounded-md p-2 text-muted hover:bg-fg/[0.04] hover:text-fg"
                     >
@@ -243,7 +243,7 @@ export default function AdminShell({ email, name, manager, children }: { email: 
                       className="mb-1 flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-fg/65 hover:bg-fg/[0.04] hover:text-fg"
                     >
                       <MoreHorizontal size={15} className="text-muted" aria-hidden />
-                      <span className="flex-1 text-left">Plus</span>
+                      <span className="flex-1 text-left">Tout le reste</span>
                       <ChevronDown size={14} className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
                     </button>
                   ))}
@@ -263,7 +263,12 @@ export default function AdminShell({ email, name, manager, children }: { email: 
                           >
                             {active && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent" aria-hidden />}
                             <it.icon size={more ? 15 : 16} className={active ? "text-accent" : "text-muted"} aria-hidden />
-                            {!mini && <span className="flex-1 truncate">{it.label}</span>}
+                            {!mini && (
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate">{it.label}</span>
+                                {it.hint && <span className="block truncate text-[11.5px] text-muted">{it.hint}</span>}
+                              </span>
+                            )}
                             <Count item={it} compact={mini} />
                           </Link>
                         </li>
@@ -420,8 +425,8 @@ const hitMeta: Record<SearchHit["kind"], { group: string; icon: LucideIcon }> = 
   bobine: { group: "Stock", icon: Cylinder },
   consommable: { group: "Stock", icon: Package },
   imprimante: { group: "Imprimantes", icon: Printer },
-  sav: { group: "SAV", icon: LifeBuoy },
-  tache: { group: "To-do", icon: ListTodo },
+  sav: { group: "Problèmes clients", icon: LifeBuoy },
+  tache: { group: "Liste de tâches", icon: ListTodo },
 };
 
 const fold = (v: string) =>

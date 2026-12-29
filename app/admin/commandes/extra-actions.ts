@@ -107,6 +107,18 @@ export async function shipOrder(id: string, _prev: ExtraState, formData: FormDat
   return { status: "success", message: mailed ? "Envoi enregistré, client prévenu" : "Envoi enregistré" };
 }
 
+// Colis parti sans suivi, ou remis en main propre : l'étape est finie, aucun email.
+export async function markShipped(id: string): Promise<ExtraState> {
+  if (!(await isAdmin())) return { status: "error", message: "Accès refusé." };
+  const supabase = await createClient();
+  const now = new Date().toISOString();
+  const { error } = await supabase.from("orders").update({ shipped_at: now, updated_at: now }).eq("id", id);
+  if (error) return { status: "error", message: "Impossible d'enregistrer." };
+  await logEvent(supabase, id, "statut", "Colis envoyé ou remis, sans numéro de suivi");
+  refresh(id);
+  return { status: "success", message: "C'est noté." };
+}
+
 // ── Remboursement Stripe (total ou partiel) ──────────────────────────────────
 export async function refundOrder(id: string, _prev: ExtraState, formData: FormData): Promise<ExtraState> {
   if (!(await isAdmin())) return { status: "error", message: "Accès refusé." };

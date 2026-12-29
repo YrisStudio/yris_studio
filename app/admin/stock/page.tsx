@@ -5,7 +5,7 @@ import { getTariffs } from "@/lib/settings";
 import { isLow } from "@/lib/stock";
 import { getConsumables, getMovements, getStock } from "@/lib/stock-server";
 
-export const metadata = { title: "Stock" };
+export const metadata = { title: "Filament et stock" };
 
 export default async function AdminStock({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requireAdmin();
@@ -18,7 +18,7 @@ export default async function AdminStock({ searchParams }: { searchParams: Promi
   return (
     <div>
       <PageHeader
-        title="Stock"
+        title="Filament et stock"
         description={`${spools.length} bobine(s) · ${kg.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg de filament${low ? ` · ${low} à racheter` : ""}`}
       />
       <StockView spools={spools} movements={movements} consumables={consumables} tariffs={tariffs} nowIso={new Date().toISOString()} initialTab={initialTab} />

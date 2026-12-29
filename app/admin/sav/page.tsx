@@ -9,7 +9,7 @@ import { getTariffs } from "@/lib/settings";
 import { formatPrice } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "SAV" };
+export const metadata = { title: "Problèmes clients" };
 
 export default async function AdminSav({ searchParams }: { searchParams: Promise<{ vue?: string }> }) {
   await requireAdmin();
@@ -38,7 +38,7 @@ export default async function AdminSav({ searchParams }: { searchParams: Promise
   return (
     <div>
       <PageHeader
-        title="SAV"
+        title="Problèmes clients"
         description={`${counts.nouveau} à traiter · ${counts["en cours"]} en cours · ${reprints.length} réimpression(s), ${formatPrice(cost)} de filament`}
       />
 

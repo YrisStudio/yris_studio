@@ -11,7 +11,7 @@ import { emailEnabled, statusCopy } from "@/lib/email";
 import { stripeEnabled } from "@/lib/stripe";
 import { getComm, getCompany, getTariffs } from "@/lib/settings";
 
-export const metadata = { title: "Paramètres" };
+export const metadata = { title: "Réglages" };
 
 export default async function AdminSettings() {
   await requireManager();
@@ -38,7 +38,7 @@ export default async function AdminSettings() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Paramètres" description="Réglages de l'atelier." />
+      <PageHeader title="Réglages" description="Réglages de l'atelier." />
       <section id="equipe" className="rounded-lg border border-line bg-panel">
         <header className="flex items-center gap-2 border-b border-line px-4 py-2.5">
           <Users size={14} className="text-muted" aria-hidden />

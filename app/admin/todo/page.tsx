@@ -5,7 +5,7 @@ import { getAllOrders, isOpen } from "@/lib/orders";
 import { orderRef } from "@/lib/site";
 import { getTodos } from "@/lib/todos-server";
 
-export const metadata = { title: "To-do" };
+export const metadata = { title: "Liste de tâches" };
 
 export default async function AdminTodo() {
   await requireAdmin();
@@ -26,7 +26,7 @@ export default async function AdminTodo() {
 
   return (
     <div>
-      <PageHeader title="To-do" description={`${todos.length - done} à faire · ${done} faite(s) · qui fait quoi`} />
+      <PageHeader title="Liste de tâches" description={`${todos.length - done} à faire · ${done} faite(s) · qui fait quoi`} />
       <TodoView todos={todos} assignees={assignees} me={me?.name ?? null} orders={assignedOrders} />
     </div>
   );

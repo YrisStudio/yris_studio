@@ -3,7 +3,7 @@ import NewsletterView from "./NewsletterView";
 import { requireAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Newsletter" };
+export const metadata = { title: "Email à tous" };
 
 export default async function NewsletterPage() {
   await requireAdmin();
@@ -13,7 +13,7 @@ export default async function NewsletterPage() {
   const active = all.filter((s) => !s.unsubscribed_at);
   return (
     <div>
-      <PageHeader title="Newsletter" description={`${active.length} inscrit(s) · ${all.length - active.length} désinscrit(s)`} />
+      <PageHeader title="Email à tous" description={`${active.length} inscrit(s) · ${all.length - active.length} désinscrit(s)`} />
       <NewsletterView subscribers={active.map((s) => ({ email: s.email, since: s.created_at }))} />
     </div>
   );

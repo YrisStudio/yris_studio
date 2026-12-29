@@ -9,7 +9,7 @@ import { getInboxMessages, syncInbox } from "@/lib/inbox-server";
 import { getAllOrders } from "@/lib/orders";
 import { getComm } from "@/lib/settings";
 
-export const metadata = { title: "Boîte de réception" };
+export const metadata = { title: "Messages" };
 
 const TZ = "Europe/Paris";
 const dayKey = (d: Date) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ }).format(d);
@@ -47,7 +47,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   return (
     <div>
       <PageHeader
-        title="Boîte de réception"
+        title="Messages"
         description={`contact@yris-studio.com · ${open.length} conversation(s) à traiter${sync.added ? ` · ${sync.added} nouveau(x) mail(s)` : ""}`}
       />
 

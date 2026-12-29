@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { getProducts } from "@/lib/products";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Modèles 3D" };
+export const metadata = { title: "Fichiers 3D" };
 
 // Bibliothèque des fichiers 3D de l'atelier : rangés, réutilisables, avec photo et réglages d'impression.
 export default async function ModelsPage() {
@@ -25,7 +25,7 @@ export default async function ModelsPage() {
 
   return (
     <div>
-      <PageHeader title="Modèles 3D" description={`${models.length} fichier${models.length > 1 ? "s" : ""} · STL, 3MF ou OBJ, jusqu'à 50 Mo`} />
+      <PageHeader title="Fichiers 3D" description={`${models.length} fichier${models.length > 1 ? "s" : ""} · STL, 3MF ou OBJ, jusqu'à 50 Mo`} />
       <ModelsView models={models} products={products.map((p) => ({ slug: p.slug, name: p.name }))} />
     </div>
   );

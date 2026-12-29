@@ -8,17 +8,15 @@ const field =
   "w-full rounded-md border border-line bg-bg/60 px-2.5 py-1.5 text-base text-fg outline-none transition focus:border-accent sm:text-[13px]";
 const label = "mb-1 block text-[11.5px] text-muted";
 
-// Priorité, date promise au client et prix final (si on ne passe pas par le générateur).
+// Priorité et date promise : pour s'organiser, le client ne reçoit rien.
 export default function MetaForm({
   id,
   priority,
   dueDate,
-  finalCents,
 }: {
   id: string;
   priority: string;
   dueDate: string | null;
-  finalCents: number | null;
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(updateOrderMeta.bind(null, id), { status: "idle" });
 
@@ -46,19 +44,6 @@ export default function MetaForm({
           Date promise au client
         </label>
         <input id="due_date" name="due_date" type="date" defaultValue={dueDate ?? ""} className={`${field} [color-scheme:dark]`} />
-      </div>
-      <div>
-        <label htmlFor="final_price" className={label}>
-          Prix final (€)
-        </label>
-        <input
-          id="final_price"
-          name="final_price"
-          inputMode="decimal"
-          placeholder="Calculé par le devis"
-          defaultValue={finalCents !== null ? String(finalCents / 100).replace(".", ",") : ""}
-          className={field}
-        />
       </div>
       <div className="flex items-center gap-3">
         <button

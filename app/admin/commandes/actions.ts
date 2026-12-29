@@ -29,8 +29,33 @@ function refresh(id?: string) {
   revalidatePath("/compte");
 }
 
-// Change le statut (glisser-déposer du Kanban ou fiche commande) et prévient le client par email.
-export async function setOrderStatus(id: string, status: string): Promise<ActionState> {
+// Envoie au client l'email du statut actuel de sa commande. Renvoie vrai si l'email est parti.
+async function mailStatus(supabase: Supabase, id: string) {
+  const { data } = await supabase
+    .from("orders")
+    .select("status, customer_email, customer_name, user_id, final_cents, estimated_cents, photos")
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return false;
+  const cents = data.final_cents ?? data.estimated_cents;
+  const comm = await getComm();
+  const mailed = await sendStatusUpdate({
+    orderId: id,
+    to: data.customer_email,
+    name: data.customer_name,
+    status: data.status,
+    priceLabel: cents !== null ? formatPrice(cents) : null,
+    hasAccount: Boolean(data.user_id),
+    photos: ((data.photos ?? []) as string[]).map(realisationUrl),
+    copy: comm.templates[data.status] ?? null,
+    reviewUrl: comm.reviewUrl || null,
+  });
+  if (mailed) await logEvent(supabase, id, "email", `Client prévenu : « ${statusMeta[data.status as OrderStatus]?.label ?? data.status} »`);
+  return mailed;
+}
+
+// Change le statut. Le client n'est prévenu par email que si on le demande (tell).
+export async function setOrderStatus(id: string, status: string, tell: boolean): Promise<ActionState> {
   if (!(await isAdmin())) return { status: "error", message: "Accès refusé." };
   if (!(orderStatuses as readonly string[]).includes(status)) return { status: "error", message: "Statut inconnu." };
 
@@ -43,11 +68,11 @@ export async function setOrderStatus(id: string, status: string): Promise<Action
     .from("orders")
     .update({ status, updated_at: new Date().toISOString() })
     .eq("id", id)
-    .select("customer_email, customer_name, user_id, final_cents, estimated_cents, photos")
+    .select("id")
     .maybeSingle();
   if (error || !data) {
     console.error("Statut :", error?.message);
-    return { status: "error", message: "Impossible de changer le statut." };
+    return { status: "error", message: "Impossible de changer l'étape." };
   }
 
   const from = statusMeta[before.status as OrderStatus]?.label ?? before.status;
@@ -60,44 +85,66 @@ export async function setOrderStatus(id: string, status: string): Promise<Action
     if (invError) console.error("Facture :", invError.message);
   }
 
-  const cents = data.final_cents ?? data.estimated_cents;
-  const comm = await getComm();
-  const mailed = await sendStatusUpdate({
-    orderId: id,
-    to: data.customer_email,
-    name: data.customer_name,
-    status,
-    priceLabel: cents !== null ? formatPrice(cents) : null,
-    hasAccount: Boolean(data.user_id),
-    photos: ((data.photos ?? []) as string[]).map(realisationUrl),
-    copy: comm.templates[status] ?? null,
-    reviewUrl: comm.reviewUrl || null,
-  });
-  if (mailed) await logEvent(supabase, id, "email", `Client prévenu : « ${to} »`);
-
+  const mailed = tell === true && (await mailStatus(supabase, id));
   refresh(id);
-  return { status: "success", message: mailed ? "Statut changé, client prévenu" : "Statut changé" };
+  return { status: "success", message: mailed ? "C'est fait, le client est prévenu." : tell ? "C'est fait, mais l'email n'est pas parti." : "C'est fait, sans email." };
 }
 
-// Priorité, date promise et prix final ajusté à la main.
+// Numéro de devis officiel (D-2026-0001, attribué une seule fois), passage en « Devis envoyé » et email avec le prix.
+async function sendQuote(supabase: Supabase, id: string, cents: number): Promise<ActionState> {
+  const { data: number, error: numError } = await supabase.rpc("issue_document", { p_order: id, p_kind: "devis" });
+  if (numError) console.error("Numéro de devis :", numError.message);
+  await logEvent(supabase, id, "devis", `Devis ${number ?? ""} envoyé : ${formatPrice(cents)}`.replace("  ", " "));
+  await logActivity(`a envoyé le devis ${number ?? ""} (${formatPrice(cents)})`, orderRef(id), `/admin/commandes/${id}`);
+  const res = await setOrderStatus(id, "devis envoyé", false);
+  if (res.status === "error") return res;
+  const mailed = await mailStatus(supabase, id);
+  refresh(id);
+  return { status: "success", message: mailed ? "Prix envoyé au client." : "Prix enregistré, mais l'email n'est pas parti." };
+}
+
+// Prix donné à la main : l'objet et la livraison, en centimes. send : le client reçoit le prix par email.
+export async function savePrice(id: string, pieceCents: number, shippingCents: number, send: boolean): Promise<ActionState> {
+  if (!(await isAdmin())) return { status: "error", message: "Accès refusé." };
+  const ok = (n: number) => Number.isInteger(n) && n >= 0 && n <= 10_000_000;
+  if (!ok(pieceCents) || !ok(shippingCents) || pieceCents + shippingCents === 0) return { status: "error", message: "Prix invalide. Exemple : 24,90" };
+
+  const supabase = await createClient();
+  const { data: order } = await supabase.from("orders").select("product_name, quantity, status, payment").eq("id", id).maybeSingle();
+  if (!order) return { status: "error", message: "Commande introuvable." };
+  if (order.payment === "payée") return { status: "error", message: "Déjà payée en ligne : le prix ne change plus." };
+  if (send && !["reçue", "devis envoyé"].includes(order.status)) return { status: "error", message: "Cette commande est déjà lancée." };
+  const total = pieceCents + shippingCents;
+  const name = `${order.product_name ?? "Pièce imprimée en 3D"}${order.quantity > 1 ? ` (× ${order.quantity})` : ""}`;
+  const { error } = await supabase
+    .from("orders")
+    .update({
+      final_cents: total,
+      lines: [{ label: name, qty: 1, unit_cents: pieceCents }, ...(shippingCents ? [{ label: "Livraison", qty: 1, unit_cents: shippingCents }] : [])],
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) {
+    console.error("Prix :", error.message);
+    return { status: "error", message: "Impossible d'enregistrer le prix." };
+  }
+  if (send) return sendQuote(supabase, id, total);
+  await logEvent(supabase, id, "devis", `Prix enregistré : ${formatPrice(total)}`);
+  refresh(id);
+  return { status: "success", message: "Prix enregistré, sans email." };
+}
+
+// Priorité et date promise.
 export async function updateOrderMeta(id: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   if (!(await isAdmin())) return { status: "error", message: "Accès refusé." };
   const priority = formData.get("priority") === "urgente" ? "urgente" : "normale";
   const due = String(formData.get("due_date") ?? "");
   if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return { status: "error", message: "Date invalide." };
 
-  const rawPrice = String(formData.get("final_price") ?? "").replace(/\s|€/g, "").replace(",", ".");
-  let finalCents: number | null = null;
-  if (rawPrice) {
-    const n = Number(rawPrice);
-    if (!Number.isFinite(n) || n < 0 || n > 100000) return { status: "error", message: "Prix invalide. Exemple : 24,90" };
-    finalCents = Math.round(n * 100);
-  }
-
   const supabase = await createClient();
   const { error } = await supabase
     .from("orders")
-    .update({ priority, due_date: due || null, final_cents: finalCents, updated_at: new Date().toISOString() })
+    .update({ priority, due_date: due || null, updated_at: new Date().toISOString() })
     .eq("id", id);
   if (error) {
     console.error("Commande :", error.message);
@@ -147,14 +194,7 @@ export async function saveQuote(id: string, raw: Partial<QuoteInputs>, send: boo
     return { status: "success", message: "Devis enregistré" };
   }
 
-  // Numéro de devis officiel (D-2026-0001), attribué une seule fois par la base.
-  const { data: number, error: numError } = await supabase.rpc("issue_document", { p_order: id, p_kind: "devis" });
-  if (numError) console.error("Numéro de devis :", numError.message);
-  await logEvent(supabase, id, "devis", `Devis ${number ?? ""} envoyé : ${formatPrice(quote.totalCents)}`.replace("  ", " "));
-  await logActivity(`a envoyé le devis ${number ?? ""} (${formatPrice(quote.totalCents)})`, orderRef(id), `/admin/commandes/${id}`);
-  const res = await setOrderStatus(id, "devis envoyé");
-  refresh(id);
-  return res.status === "error" ? res : { status: "success", message: res.message?.includes("prévenu") ? "Devis envoyé au client" : "Devis prêt (email non envoyé)" };
+  return sendQuote(supabase, id, quote.totalCents);
 }
 
 // Confie la commande à un membre de l'équipe (ou à personne) et le note dans l'historique.

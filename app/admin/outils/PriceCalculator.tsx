@@ -78,7 +78,7 @@ export default function PriceCalculator({ tariffs }: { tariffs: Tariffs }) {
         </label>
         <p className="col-span-full text-[11.5px] text-muted">
           Grammes et heures : ceux affichés par Bambu Studio après le découpage. Les tarifs se règlent dans{" "}
-          <Link href="/admin/parametres" className="underline underline-offset-2 hover:text-fg">Paramètres</Link>.
+          <Link href="/admin/parametres" className="underline underline-offset-2 hover:text-fg">Réglages</Link>.
         </p>
       </div>
 

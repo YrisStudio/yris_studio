@@ -18,7 +18,7 @@ import { getTariffs } from "@/lib/settings";
 import { formatPrice, orderRef } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Finances" };
+export const metadata = { title: "Argent" };
 
 const longDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 const monthLabel = (key: string) => new Date(`${key}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" });
@@ -132,7 +132,7 @@ export default async function FinancesPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Finances" description={`Micro-entreprise · année ${year}`}>
+      <PageHeader title="Argent" description={`Micro-entreprise · année ${year}`}>
         <Link href={`/admin/finances/export?annee=${year}&type=recettes`} className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-[12.5px] text-muted hover:text-fg">
           <Download size={13} aria-hidden /> Livre des recettes
         </Link>
