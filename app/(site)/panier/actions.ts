@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { checkValues, persoBySlug, persoMainText, persoPrice, persoSummary, type PersoValues } from "@/lib/perso";
+import { checkValues, PERSO_QUOTE, persoBySlug, persoMainText, persoPrice, persoSummary, type PersoValues } from "@/lib/perso";
 import { getProducts } from "@/lib/products";
 import { sendShopOrderEmails, type ShopOrder } from "@/lib/shop-order";
 import { findPromo, recordPromoUse } from "@/lib/promo";
@@ -41,6 +41,7 @@ export async function checkout(_prev: CheckoutState, formData: FormData): Promis
       // Objet personnalisé : options revérifiées et prix recalculé par le moteur (lib/perso.ts).
       const m = persoBySlug(String(i?.slug ?? ""));
       if (m) {
+        if (PERSO_QUOTE) return null; // sur devis : jamais de paiement direct
         const opts = checkValues(m, i?.opts);
         if (!qty || !opts) return null;
         return {

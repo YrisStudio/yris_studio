@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { colorHex, persoColors, typeText, type PersoOption, type PersoValues } from "@/lib/perso";
+import { colorHex, PERSO_QUOTE, persoColors, typeText, type PersoOption, type PersoValues } from "@/lib/perso";
 import { shortPrice } from "@/lib/site";
 import VoiceField from "./VoiceField";
 
@@ -128,7 +128,7 @@ export default function Field({
             >
               <span className="flex items-baseline justify-between gap-3">
                 <span>{c.label}</span>
-                {c.extraCents ? <span className="text-[15px] font-normal text-muted">+{shortPrice(c.extraCents)}</span> : null}
+                {!PERSO_QUOTE && c.extraCents ? <span className="text-[15px] font-normal text-muted">+{shortPrice(c.extraCents)}</span> : null}
               </span>
               {c.hint && <span className="mt-0.5 block text-[15px] font-normal leading-snug text-muted">{c.hint}</span>}
             </span>

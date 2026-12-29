@@ -8,7 +8,7 @@ import ObjectView from "@/components/three/ObjectView";
 import { mainBtn } from "@/components/ui";
 import { longDay, plus, shortDay } from "@/lib/dates";
 import { nextMoments, type NextMoment } from "@/lib/moments";
-import { fromPrice, persoById, persoHref, persoImage, type PersoProduct } from "@/lib/perso";
+import { fromPrice, PERSO_QUOTE, persoById, persoHref, persoImage, type PersoProduct } from "@/lib/perso";
 import { site } from "@/lib/site";
 
 // Rappel à glisser dans l'agenda du visiteur : deux jours avant la dernière date pour commander.
@@ -68,11 +68,11 @@ function Card({ m, big }: { m: NextMoment; big: boolean }) {
           {m.title}. <span className={big ? "" : "max-sm:hidden"}>{m.text}</span>
         </p>
         <p className={`mt-4 text-[16px] ${big ? "" : "mt-auto pt-4"}`}>
-          Commandez avant le <strong className="font-semibold">{longDay(m.before)}</strong> pour le recevoir à temps.
+          {PERSO_QUOTE ? "Demandez votre devis" : "Commandez"} avant le <strong className="font-semibold">{longDay(m.before)}</strong> pour le recevoir à temps.
         </p>
         <div className={`mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 ${big ? "" : "max-sm:-ml-1"}`}>
           <Link href={persoHref(product)} className={big ? mainBtn : "rond rounded-full bg-bg px-5 py-2.5 text-[16px] font-semibold transition hover:bg-fg hover:text-bg"}>
-            {product.short}, {fromPrice(product)}
+            {PERSO_QUOTE ? `Créer : ${product.short}` : `${product.short}, ${fromPrice(product)}`}
           </Link>
           <button type="button" onClick={() => reminder(m)} className="rond inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[16px] font-medium text-muted transition hover:text-fg focus-visible:outline-3 focus-visible:outline-accent">
             <CalendarPlus size={18} aria-hidden /> Me le rappeler

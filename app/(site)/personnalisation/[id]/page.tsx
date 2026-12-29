@@ -5,7 +5,7 @@ import { ChevronLeft } from "lucide-react";
 import Customizer from "../Customizer";
 import PersoCard from "@/components/PersoCard";
 import { Container } from "@/components/ui";
-import { persoById, persoImage, persoProducts, rayons } from "@/lib/perso";
+import { PERSO_QUOTE, persoById, persoImage, persoProducts, rayons } from "@/lib/perso";
 import { shortPrice, site } from "@/lib/site";
 
 // Une page par objet personnalisable, générée depuis lib/perso.ts. Les autres adresses donnent une 404.
@@ -18,7 +18,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = persoById((await params).id);
   if (!p) return { title: "Personnaliser" };
-  return { title: p.name, description: `${p.text} Personnalisez-le en direct, à partir de ${shortPrice(p.priceCents)}.` };
+  return { title: p.name, description: `${p.text} Personnalisez-le en direct, ${PERSO_QUOTE ? "devis gratuit sous 48 heures" : `à partir de ${shortPrice(p.priceCents)}`}.` };
 }
 
 export default async function PersoProductPage({ params }: { params: Promise<{ id: string }> }) {
@@ -45,7 +45,8 @@ export default async function PersoProductPage({ params }: { params: Promise<{ i
 
   return (
     <Container className="pb-24 lg:pt-6">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {/* Sans prix, Google refuse une fiche produit : on ne l'envoie qu'avec un prix. */}
+      {!PERSO_QUOTE && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
       <Link href={`/personnalisation#${rayon.id.toLowerCase()}`} className="mb-5 hidden w-fit items-center gap-1 text-[16px] text-muted transition hover:text-fg lg:inline-flex">
         <ChevronLeft size={18} aria-hidden /> {rayon.label}
       </Link>

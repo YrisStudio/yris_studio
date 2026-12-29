@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Delivery from "@/components/Delivery";
 import { Frame, useScene } from "@/components/three/View3D";
+import { PERSO_QUOTE } from "@/lib/perso";
 import { usePrenom } from "@/lib/prenom";
 
 // Du prénom au colis : la scène suit le défilement. from : à partir d'où l'étape est racontée.
 const STEPS = [
   { from: 0, title: "Vous écrivez un prénom", text: "Il devient un plan en trois dimensions, découpé en couches fines comme une feuille de papier." },
-  { from: 0.13, title: "On l'imprime pour vous", text: "La buse dépose le plastique couche par couche, dans les couleurs que vous avez choisies." },
+  { from: 0.13, title: "On l'imprime pour vous", text: PERSO_QUOTE ? "Une fois le devis accepté, la buse dépose le plastique couche par couche, dans vos couleurs." : "La buse dépose le plastique couche par couche, dans les couleurs que vous avez choisies." },
   { from: 0.61, title: "On le vérifie à la main", text: "Chaque pièce est contrôlée avant de partir. S'il y a un défaut, on recommence." },
   { from: 0.74, title: "Il part chez vous", text: "Colis suivi, ou retrait gratuit à l'atelier." },
 ];
@@ -82,7 +83,7 @@ export default function Story() {
                     <h3 className="rond text-[20px] font-semibold leading-tight tracking-[-0.02em]">{s.title}</h3>
                     <p className="mt-1.5 max-w-[42ch] text-muted">
                       {s.text}
-                      {i === 3 && (
+                      {i === 3 && !PERSO_QUOTE && (
                         <>
                           {" "}
                           <span className="text-fg">

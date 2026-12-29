@@ -108,7 +108,7 @@ export default function CartView({
     return (
       <div className="py-12 text-center sm:py-20">
         <h1 className="titre text-[38px] sm:text-[56px]">Votre panier est vide</h1>
-        <p className="mx-auto mt-4 max-w-md text-[18px] text-muted">Écrivez un prénom, choisissez deux couleurs : le premier objet est prêt en une minute.</p>
+        <p className="mx-auto mt-4 max-w-md text-[18px] text-muted">Écrivez un prénom, choisissez vos couleurs, ou faites un tour dans la boutique.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <PrimaryLink href="/personnalisation">Commencer à personnaliser</PrimaryLink>
           <SecondaryLink href="/boutique">Voir la boutique</SecondaryLink>

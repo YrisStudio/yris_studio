@@ -51,9 +51,9 @@ export default async function CgvPage() {
         Vous choisissez vos articles, vérifiez le panier, puis payez en ligne. La commande est définitive après le paiement : vous
         recevez alors une confirmation par email, puis la facture.
       </p>
-      <h3>Pièces sur mesure</h3>
+      <h3>Objets personnalisés et pièces sur mesure</h3>
       <p>
-        Vous envoyez une demande (fichier 3D, photo ou description). On vous répond par un devis gratuit, valable 30 jours. La
+        Vous envoyez une demande (objet réglé sur le site, fichier 3D, photo ou description). On vous répond par un devis gratuit, valable 30 jours. La
         commande est formée quand vous acceptez le devis et payez via le lien envoyé par email. L&apos;impression commence après le
         paiement.
       </p>

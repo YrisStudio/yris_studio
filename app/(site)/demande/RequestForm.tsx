@@ -1,12 +1,14 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CheckCircle2, LoaderCircle, Paperclip, X } from "lucide-react";
 import { prepareUpload, sendRequest, type RequestState } from "./actions";
 import Link from "next/link";
 import { ClientChoice, CompanyFields } from "@/components/CompanyFields";
 import { Stepper } from "@/components/CartDrawer";
 import { fieldCls as field, labelCls as label, mainBtn, PrimaryLink, TextLink } from "@/components/ui";
+import ObjectView from "@/components/three/ObjectView";
+import { checkValues, defaultValues, persoById, persoHref, persoImage, persoLines, valuesFromHash } from "@/lib/perso";
 import { useEspace } from "@/lib/espace";
 import { MAX_FILE_BYTES, MAX_FILES_BYTES, MAX_FILES_COUNT, formatPrice, requestTypes, type CompanyInfo, type RequestType } from "@/lib/site";
 
@@ -82,8 +84,14 @@ function putFile(url: string, file: File, onProgress: (sent: number) => void) {
 
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1024 / 1024).toFixed(1)} Mo`);
 
+const watchHash = (cb: () => void) => {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+};
+
 export default function RequestForm({
   initialType,
+  objectId,
   initialArticle,
   orderable,
   initialDetails,
@@ -94,6 +102,8 @@ export default function RequestForm({
   company = null,
 }: {
   initialType: RequestType;
+  // Objet personnalisé réglé sur le site : ses réglages sont dans l'adresse, après le #.
+  objectId?: string;
   initialArticle?: string;
   orderable: Orderable[];
   initialDetails?: string;
@@ -106,6 +116,10 @@ export default function RequestForm({
 }) {
   const [state, action, pending] = useActionState<RequestState, FormData>(sendRequest, { status: "idle" });
   const [type, setType] = useState<RequestType>(initialType);
+  const hash = useSyncExternalStore(watchHash, () => window.location.hash, () => "");
+  const object = objectId ? persoById(objectId) : undefined;
+  const chosen = object ? { ...defaultValues(object), ...valuesFromHash(object, hash) } : null;
+  const ready = object ? checkValues(object, chosen) : null;
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
   // Particulier ou entreprise : choix du visiteur, sinon l'espace d'où il vient.
@@ -117,6 +131,7 @@ export default function RequestForm({
   const known = Boolean(user?.name && user?.email);
   const [editContact, setEditContact] = useState(!known);
   const formRef = useRef<HTMLFormElement>(null);
+  const sent = useRef<HTMLDivElement>(null);
 
   const e = state.errors ?? {};
   const total = files.reduce((n, f) => n + f.size, 0);
@@ -136,6 +151,8 @@ export default function RequestForm({
 
   // Après une erreur, on amène directement au premier champ à corriger.
   useEffect(() => {
+    // Envoyée : la page raccourcit d'un coup, on remonte sur la confirmation.
+    if (state.status === "success") sent.current?.scrollIntoView({ block: "center" });
     if (state.status !== "error") return;
     requestAnimationFrame(() => {
       const bad = formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]");
@@ -146,7 +163,7 @@ export default function RequestForm({
 
   if (state.status === "success") {
     return (
-      <div role="status" className="rounded-tile bg-panel px-6 py-16 text-center">
+      <div ref={sent} role="status" className="rounded-tile bg-panel px-6 py-16 text-center">
         <CheckCircle2 className="mx-auto size-16 text-accent" strokeWidth={1.5} aria-hidden />
         <p className="titre mt-5 text-[34px]">Demande envoyée</p>
         <p className="mt-2 text-[18px] text-muted">Merci ! On revient vers vous sous 48 heures.</p>
@@ -224,6 +241,37 @@ export default function RequestForm({
         </label>
       </div>
 
+      {object && chosen ? (
+        <section className="overflow-hidden rounded-tile bg-panel sm:grid sm:grid-cols-[1fr_1.1fr] sm:items-center">
+          <input type="hidden" name="type" value={type} />
+          <input type="hidden" name="objet" value={object.id} />
+          <input type="hidden" name="reglages" value={ready ? JSON.stringify(ready) : ""} />
+          <ObjectView
+            product={object}
+            values={chosen}
+            label={object.name}
+            idle
+            className="h-64 w-full sm:h-80"
+            // eslint-disable-next-line @next/next/no-img-element -- image fixe déjà optimisée, le temps que la 3D arrive
+            poster={<img src={persoImage(object)} alt="" className="size-full object-contain" />}
+          />
+          <div className="px-6 pb-7 sm:py-7 sm:pl-2 sm:pr-8">
+            <h2 className="titre text-[26px]">{object.name}</h2>
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-[16px]">
+              {persoLines(object, chosen).map((l) => (
+                <div key={l.id} className="contents">
+                  <dt className="text-muted">{l.label}</dt>
+                  <dd className="min-w-0 break-words">{l.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {!ready && <p className="mt-3 text-[15px] text-red-700">Il manque un réglage : complétez l&apos;objet avant d&apos;envoyer votre demande.</p>}
+            <Link href={persoHref(object, chosen)} className="rond mt-4 inline-block font-semibold text-accent underline-offset-4 hover:underline">
+              {ready ? "Modifier" : "Compléter l'objet"}
+            </Link>
+          </div>
+        </section>
+      ) : (
       <Step title="Que souhaitez-vous ?">
         <div role="radiogroup" aria-label="Type de demande" className="grid gap-3 sm:grid-cols-3">
           {requestTypes.map((t) => (
@@ -235,6 +283,7 @@ export default function RequestForm({
           ))}
         </div>
       </Step>
+      )}
 
       {!showForm ? (
         <div className="rounded-tile bg-panel px-6 py-12 text-center">
@@ -246,7 +295,7 @@ export default function RequestForm({
         </div>
       ) : (
         <>
-          <Step title={type === "commande" ? "L'article" : type === "projet" ? "Votre projet" : "Votre pièce"}>
+          <Step title={object ? "Une précision ?" : type === "commande" ? "L'article" : type === "projet" ? "Votre projet" : "Votre pièce"}>
             {type === "commande" && (
               <div>
                 <label htmlFor="article" className={label}>Article</label>
@@ -267,7 +316,7 @@ export default function RequestForm({
 
             <div>
               <label htmlFor="details" className={label}>
-                {type === "commande" ? (
+                {type === "commande" || object ? (
                   <>Précisions {optional}</>
                 ) : (
                   "Décrivez-la en quelques mots"
@@ -276,15 +325,15 @@ export default function RequestForm({
               <textarea
                 id="details"
                 name="details"
-                rows={type === "commande" ? 3 : 5}
+                rows={type === "commande" || object ? 3 : 5}
                 defaultValue={initialDetails}
-                placeholder={placeholders[type]}
+                placeholder={object ? "Un logo, une autre taille, une date à respecter, plusieurs prénoms…" : placeholders[type]}
                 aria-invalid={!!e.details}
-                aria-describedby={e.details ? "details-err" : tips[type] ? "details-tips" : undefined}
+                aria-describedby={e.details ? "details-err" : tips[type] && !object ? "details-tips" : undefined}
                 className={`${field} resize-y`}
               />
               <FieldError id="details-err" msg={e.details} />
-              {tips[type] && (
+              {tips[type] && !object && (
                 <ul id="details-tips" className="mt-3 flex flex-wrap gap-2" aria-label="Ce qui nous aide">
                   {tips[type]!.map((t) => (
                     <li key={t} className="rounded-full bg-panel px-3.5 py-1.5 text-[15px] text-muted">
@@ -470,7 +519,7 @@ export default function RequestForm({
             )}
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || Boolean(object && !ready)}
               className={`${mainBtn} h-15 w-full text-[18px]`}
             >
               {busy && <LoaderCircle size={18} className="animate-spin" aria-hidden />}

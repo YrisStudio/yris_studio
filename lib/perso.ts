@@ -46,7 +46,7 @@ export type PersoPreview = {
 // Les rayons, chacun avec son objet vedette (le premier de la liste ci-dessous qui porte ce rayon).
 export type Rayon = Extract<Category, "Accessoires" | "Evenements" | "Bureau" | "Maison" | "Art">;
 export const rayons: { id: Rayon; label: string }[] = [
-  { id: "Accessoires", label: "Accessoires" },
+  { id: "Accessoires", label: "Porte-clés et médailles" },
   { id: "Evenements", label: "Événements" },
   { id: "Bureau", label: "Bureau" },
   { id: "Maison", label: "Maison" },
@@ -72,6 +72,12 @@ export type PersoProduct = {
 
 // Délai d'impression d'un objet personnalisé, en jours ouvrés (annoncé au client, voir lib/dates.ts).
 export const PERSO_LEAD_DAYS = 4;
+
+// Objets personnalisés sur devis gratuit : aucun prix affiché, pas de panier, la demande part par /demande.
+// Remettre à false pour revenir aux prix ci-dessous et à l'achat en ligne.
+export const PERSO_QUOTE: boolean = true;
+// Le temps de répondre au devis, en jours ouvrés (« sous 48 heures »).
+export const QUOTE_DAYS = 2;
 
 export const PERSO_MAX = 14;
 // Caractères présents dans la police 3D (lettres accentuées comprises) : tout le reste est retiré.
@@ -554,9 +560,9 @@ export function persoPrice(p: PersoProduct, v: PersoValues) {
   return cents;
 }
 
-// Prix en vitrine : « dès » quand une option peut le faire monter.
+// Prix en vitrine : « dès » quand une option peut le faire monter. Sur devis : pas de montant.
 export const fromPrice = (p: PersoProduct) =>
-  (p.options.some((o) => o.kind === "choice" && o.choices.some((c) => c.extraCents)) ? "dès " : "") + shortPrice(p.priceCents);
+  PERSO_QUOTE ? "Devis gratuit" : (p.options.some((o) => o.kind === "choice" && o.choices.some((c) => c.extraCents)) ? "dès " : "") + shortPrice(p.priceCents);
 
 // Chaque option lisible : « Fond : Noir », « Votre prénom : Léa »… (fiche d'impression, emails).
 export function persoLines(p: PersoProduct, v: PersoValues) {
@@ -594,6 +600,8 @@ export function persoSummary(p: PersoProduct, v: PersoValues) {
 
 // Lien qui rouvre l'objet avec ses réglages (partage, « Modifier » du panier). Après le # : jamais envoyé au serveur.
 export const persoHref = (p: PersoProduct, v?: PersoValues) => `/personnalisation/${p.id}${v ? `#${new URLSearchParams(v)}` : ""}`;
+// Demande de devis pour cet objet : le formulaire relit les réglages après le #.
+export const persoQuoteHref = (p: PersoProduct, v: PersoValues) => `/demande?type=sur-mesure&objet=${p.id}#${new URLSearchParams(v)}`;
 export function valuesFromHash(p: PersoProduct, hash: string): PersoValues {
   const q = new URLSearchParams(hash.replace(/^#/, "")), v: PersoValues = {};
   for (const o of p.options) {

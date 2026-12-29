@@ -56,8 +56,6 @@ export default function Footer() {
             </Link>
           ))}
         </div>
-        {/* Petit jeu : le prénom « Yris » fait passer les objets en filament irisé. */}
-        <p>Un filament secret se cache ici. Un indice : écrivez notre nom sur un objet.</p>
       </div>
     </footer>
   );

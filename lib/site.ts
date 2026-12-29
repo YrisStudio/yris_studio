@@ -257,15 +257,19 @@ export const faq = [
   },
   {
     q: "Quand vais-je le recevoir ?",
-    a: "Chaque objet est imprimé après votre commande. La date estimée est affichée à côté du bouton d'achat, et vous recevez un numéro de suivi quand le colis part. Vous pouvez aussi venir le chercher gratuitement.",
+    a: "Chaque objet est imprimé après votre commande. Pour un objet à votre nom, le délai est écrit sur le devis ; pour un article de la boutique, la date estimée est affichée à côté du bouton d'achat. Vous recevez un numéro de suivi quand le colis part. Vous pouvez aussi venir le chercher gratuitement.",
   },
   {
     q: "Et si je me suis trompé de prénom ?",
     a: "Répondez vite à l'email de confirmation : tant que l'impression n'est pas lancée, on corrige sans frais. Un objet fait à votre nom ne peut pas être repris, mais s'il arrive avec un défaut, on le réimprime ou on vous rembourse.",
   },
   {
+    q: "Combien coûte un objet à mon nom ?",
+    a: "Vous le réglez sur le site, vous nous l'envoyez, et vous recevez votre prix par email sous 48 heures. Le devis est gratuit et sans engagement.",
+  },
+  {
     q: "Comment se passe le paiement ?",
-    a: "Par carte bancaire, Apple Pay ou Google Pay, sur la page sécurisée de Stripe. On ne voit jamais votre numéro de carte. Pour une pièce sur mesure, on vous envoie le lien de paiement une fois le devis accepté.",
+    a: "Par carte bancaire, Apple Pay ou Google Pay, sur la page sécurisée de Stripe. On ne voit jamais votre numéro de carte. Pour un objet à votre nom ou une pièce sur mesure, on vous envoie le lien de paiement une fois le devis accepté.",
   },
   {
     q: "Je peux vous envoyer mon propre fichier ?",

@@ -8,7 +8,7 @@ import NameInput from "@/components/NameInput";
 import { calm, Frame, useScene } from "@/components/three/View3D";
 import { mainBtn } from "@/components/ui";
 import { moments, nextMoments } from "@/lib/moments";
-import { fromPrice, persoById, persoHref } from "@/lib/perso";
+import { fromPrice, PERSO_QUOTE, persoById, persoHref } from "@/lib/perso";
 import { usePrenom } from "@/lib/prenom";
 
 const NAMES = ["Léa", "Gabriel", "Inès", "Louis", "Emma"];
@@ -155,7 +155,7 @@ export default function Hero() {
               className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full bg-fg px-4 py-2 text-[15px] font-medium text-bg"
               style={{ left: `${Math.min(88, Math.max(12, tip.x * 100))}%`, top: `${Math.max(9, tip.y * 100)}%` }}
             >
-              {hot.name} · {fromPrice(hot)}
+              {PERSO_QUOTE ? hot.name : `${hot.name} · ${fromPrice(hot)}`}
             </span>
           )}
         </Frame>

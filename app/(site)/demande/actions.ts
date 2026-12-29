@@ -2,6 +2,7 @@
 
 import { emailEnabled, escapeHtml, notifyOwner, sendRequestConfirmation } from "@/lib/email";
 import { ORDER_FILES_BUCKET, storageNames, storeOrderFiles } from "@/lib/order-files";
+import { checkValues, PERSO_QUOTE, persoById, persoMainText, persoSummary } from "@/lib/perso";
 import { getProducts } from "@/lib/products";
 import { MAX_FILE_BYTES, MAX_FILES_BYTES, MAX_FILES_COUNT, formatPrice, orderRef, readCompany, requestTypes, type RequestType } from "@/lib/site";
 import { authEnabled, createClient, getUser } from "@/lib/supabase/server";
@@ -64,7 +65,21 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
   const email = get("email");
   const phone = get("phone");
   const quantity = Math.min(Math.max(parseInt(get("quantity")) || 1, 1), 1000);
-  const details = get("details");
+  // Objet réglé sur le site : revérifié ici, puis rangé dans la commande pour la fiche d'impression.
+  const object = PERSO_QUOTE && type !== "commande" ? persoById(get("objet")) : undefined;
+  let opts = null;
+  if (object) {
+    try {
+      opts = checkValues(object, JSON.parse(get("reglages")));
+    } catch {
+      // Réglages illisibles : même message qu'un réglage manquant.
+    }
+    if (!opts) return { status: "error", message: "Un réglage de l'objet manque. Touchez « Compléter l'objet », puis renvoyez votre demande." };
+  }
+  const main = object && opts ? persoMainText(object, opts) : "";
+  const objectName = object ? (main ? `${object.name} « ${main} »` : object.name) : null;
+  const note = get("details");
+  const details = object && opts ? [`${object.name} ${persoSummary(object, opts)}`, note && `Précisions du client : ${note}`].filter(Boolean).join("\n\n") : note;
   const product = (await getProducts()).find((p) => p.slug === get("article") && p.priceCents !== null);
   const files = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   // Fichiers déjà envoyés directement au stockage (voir prepareUpload).
@@ -122,7 +137,8 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
       city: city || null,
       kind: type,
       product_slug: type === "commande" ? product?.slug : null,
-      product_name: type === "commande" ? product?.name : null,
+      product_name: type === "commande" ? product?.name : objectName,
+      ...(object && opts ? { items: [{ slug: object.slug, name: objectName, color: "", qty: quantity, unit_cents: 0, opts }] } : {}),
       quantity,
       details: details || null,
       files: fileNames,
@@ -135,7 +151,7 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
   }
 
   // 2. On vous envoie la demande par email, avec les fichiers joints.
-  const article = type === "commande" && product ? product.name : null;
+  const article = type === "commande" && product ? product.name : objectName;
   const emailed = await notifyOwner({
     subject: `${biz ? "[Pro] " : ""}${typeLabel} ${saved ? orderRef(orderId) : ""} : ${article ?? name}`,
     replyTo: email,

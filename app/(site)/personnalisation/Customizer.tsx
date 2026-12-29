@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Check, Share2, TriangleAlert } from "lucide-react";
 import Reassurance from "@/components/Reassurance";
 import { loadKit } from "@/components/three/View3D";
@@ -10,9 +11,11 @@ import { addToCart, setCartImage, setCartOpen } from "@/lib/cart";
 import {
   checkValues,
   defaultValues,
+  PERSO_QUOTE,
   persoById,
   persoHref,
   persoPrice,
+  persoQuoteHref,
   persoSummary,
   valuesFromHash,
   type PersoValues,
@@ -33,6 +36,7 @@ export default function Customizer({ productId, page = false }: { productId: str
   const product = persoById(productId)!;
   const main = product.options.find((o) => o.kind === "text");
   const prenom = usePrenom();
+  const router = useRouter();
   // Lien partagé ou « Modifier » du panier : les réglages sont dans l'adresse, après le #.
   const hash = useSyncExternalStore(watchHash, () => (page ? window.location.hash : ""), noHash);
   const [edits, setEdits] = useState<PersoValues>({});
@@ -60,6 +64,10 @@ export default function Customizer({ productId, page = false }: { productId: str
       const el = form.current?.querySelector<HTMLElement>(`[data-champ="${o?.id}"]`);
       el?.querySelector<HTMLElement>("[data-voix], input")?.focus({ preventScroll: true });
       el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      return;
+    }
+    if (PERSO_QUOTE) {
+      router.push(persoQuoteHref(product, ready));
       return;
     }
     addToCart(product.slug, "", 1, ready, { name: product.name, cents: price });
@@ -151,13 +159,13 @@ export default function Customizer({ productId, page = false }: { productId: str
         <div className="mt-10 border-t border-line pt-7">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <p className="titre text-[34px] tabular-nums" aria-live="polite">
-              {shortPrice(price)}
+              {PERSO_QUOTE ? "Votre prix sous 48 h" : shortPrice(price)}
             </p>
             {product.without && <p className="text-[16px] text-muted">{product.without}</p>}
           </div>
           <div ref={buy} className="mt-4">
             <button type="button" onClick={add} className={`${mainBtn} h-15 w-full text-[18px]`}>
-              Ajouter au panier
+              {PERSO_QUOTE ? "Recevoir mon devis gratuit" : "Ajouter au panier"}
             </button>
           </div>
           {product.warn && (
@@ -186,9 +194,13 @@ export default function Customizer({ productId, page = false }: { productId: str
           </details>
           <p className="mt-6 text-[16px] text-muted">
             Un logo, une autre taille, dix exemplaires différents ?{" "}
-            <Link href={quote} className="font-medium text-accent underline-offset-4 hover:underline">
-              Demandez un devis gratuit
-            </Link>
+            {PERSO_QUOTE ? (
+              "Écrivez-le dans votre demande, à l'étape suivante."
+            ) : (
+              <Link href={quote} className="font-medium text-accent underline-offset-4 hover:underline">
+                Demandez un devis gratuit
+              </Link>
+            )}
           </p>
         </div>
       </div>
@@ -199,9 +211,9 @@ export default function Customizer({ productId, page = false }: { productId: str
         className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl transition-transform duration-300 lg:hidden ${bar ? "" : "translate-y-full"}`}
       >
         <div className="mx-auto flex max-w-xl items-center gap-4">
-          <span className="titre text-[24px] tabular-nums">{shortPrice(price)}</span>
+          {!PERSO_QUOTE && <span className="titre text-[24px] tabular-nums">{shortPrice(price)}</span>}
           <button type="button" onClick={add} className={`${mainBtn} flex-1`}>
-            Ajouter au panier
+            {PERSO_QUOTE ? "Recevoir mon devis gratuit" : "Ajouter au panier"}
           </button>
         </div>
       </div>

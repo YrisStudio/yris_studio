@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Eye, Lock, ShieldCheck, Truck } from "lucide-react";
+import { Eye, FileText, Lock, ShieldCheck, Truck } from "lucide-react";
 import Delivery from "@/components/Delivery";
+import Keyrings from "@/components/home/Keyrings";
 import Hero from "@/components/home/Hero";
 import Moments from "@/components/home/Moments";
 import Spare from "@/components/home/Spare";
@@ -10,6 +11,7 @@ import Workshop from "@/components/home/Workshop";
 import { Faq, ProductCard } from "@/components/sections";
 import SetEspace from "@/components/SetEspace";
 import { Container, SectionTitle } from "@/components/ui";
+import { PERSO_QUOTE } from "@/lib/perso";
 import { getProducts } from "@/lib/products";
 import { site } from "@/lib/site";
 
@@ -23,8 +25,15 @@ export const metadata: Metadata = {
 
 const facts = [
   { Icon: Eye, title: "Vous le voyez avant", text: "L'aperçu 3D est le modèle qu'on imprime" },
-  { Icon: Truck, title: "Chez vous vite", text: <Delivery before="Commandé aujourd'hui : " /> },
-  { Icon: Lock, title: "Paiement sécurisé", text: "Carte, Apple Pay, Google Pay" },
+  ...(PERSO_QUOTE
+    ? [
+        { Icon: FileText, title: "Devis gratuit", text: "Votre prix par email, sous 48 heures" },
+        { Icon: Lock, title: "Sans engagement", text: "Rien à payer avant votre accord" },
+      ]
+    : [
+        { Icon: Truck, title: "Chez vous vite", text: <Delivery before="Commandé aujourd'hui : " /> },
+        { Icon: Lock, title: "Paiement sécurisé", text: "Carte, Apple Pay, Google Pay" },
+      ]),
   { Icon: ShieldCheck, title: "Un défaut ?", text: "On le réimprime, sans frais" },
 ];
 
@@ -52,6 +61,10 @@ export default async function Home() {
         </ul>
       </Container>
 
+      <Container className="pb-24 sm:pb-32">
+        <Keyrings />
+      </Container>
+
       <Container className="pb-10">
         <SectionTitle title="Essayez-les avant de les avoir" intro={<ToysIntro />} link={{ href: "/personnalisation", label: "Tous les objets" }} />
         <Toys />
@@ -61,7 +74,7 @@ export default async function Home() {
 
       <Container className="pb-24 pt-10 sm:pb-32">
         <section id="personnaliser" className="scroll-mt-20">
-          <SectionTitle title="À vous de jouer" intro="Choisissez un objet, réglez-le, il est prêt à partir à l'impression." />
+          <SectionTitle title="À vous de jouer" intro="Choisissez un objet, réglez-le, et recevez votre devis gratuit sous 48 heures." />
           <Workshop />
         </section>
       </Container>

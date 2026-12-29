@@ -7,7 +7,7 @@ import VoiceField from "@/app/(site)/personnalisation/VoiceField";
 import { useNamed } from "@/components/PersoThumb";
 import ObjectView from "@/components/three/ObjectView";
 import { calm } from "@/components/three/View3D";
-import { fromPrice, persoById, persoHref, persoImage, type PersoProduct, type PersoValues } from "@/lib/perso";
+import { fromPrice, PERSO_QUOTE, persoById, persoHref, persoImage, type PersoProduct, type PersoValues } from "@/lib/perso";
 import { usePrenom } from "@/lib/prenom";
 
 const Poster = ({ product }: { product: PersoProduct }) => (
@@ -40,7 +40,7 @@ function Tile({
           <h3 className="titre text-[24px]">{product.name}</h3>
           <p className={`mt-1 text-[16px] transition-colors duration-900 ${dark ? "text-white/65" : "text-muted"}`}>{hint}</p>
         </div>
-        <span className="shrink-0 pt-0.5 font-medium tabular-nums">{fromPrice(product)}</span>
+        {!PERSO_QUOTE && <span className="shrink-0 pt-0.5 font-medium tabular-nums">{fromPrice(product)}</span>}
       </div>
       <div className="relative min-h-0 flex-1">{children}</div>
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 pb-6 sm:px-7 sm:pb-7">

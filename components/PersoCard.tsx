@@ -1,7 +1,7 @@
 import Link from "next/link";
 import PersoThumb from "@/components/PersoThumb";
 import { cardBtn } from "@/components/sections";
-import { fromPrice, persoHref, type PersoProduct } from "@/lib/perso";
+import { fromPrice, PERSO_QUOTE, persoHref, type PersoProduct } from "@/lib/perso";
 
 // Carte d'un objet personnalisable : la photo fait tout le travail, le nom et le prix dessous.
 // shop : même présentation que les articles de la boutique, avec un bouton.
@@ -26,7 +26,7 @@ export default function PersoCard({ product, big = false, shop = false, grow = f
       ) : (
         <span className="flex flex-wrap items-baseline justify-between gap-x-4 px-1 pt-4">
           <span className="rond text-[18px] font-semibold tracking-[-0.01em]">{product.name}</span>
-          <span className="shrink-0 tabular-nums text-muted">{price}</span>
+          {!PERSO_QUOTE && <span className="shrink-0 tabular-nums text-muted">{price}</span>}
         </span>
       )}
       {big && <span className="mt-1 block max-w-[52ch] px-1 text-[16px] text-muted">{product.text}</span>}

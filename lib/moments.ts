@@ -2,6 +2,7 @@
 // L'accueil met en avant le prochain qu'on peut encore tenir.
 
 import { day, daysBetween, easter, orderBefore, plus, today } from "@/lib/dates";
+import { PERSO_LEAD_DAYS, PERSO_QUOTE, QUOTE_DAYS } from "@/lib/perso";
 
 export type Confetti = "coeur" | "fleur" | "oeuf" | "etoile" | "crayon" | "citrouille" | "flocon";
 
@@ -130,7 +131,7 @@ export function nextMoments(count: number, from = today()): NextMoment[] {
   return [y, y + 1]
     .flatMap((yy) => moments.map((m) => ({ ...m, date: m.on(yy) })))
     .map((m) => {
-      const before = orderBefore(m.date);
+      const before = orderBefore(m.date, PERSO_LEAD_DAYS + (PERSO_QUOTE ? QUOTE_DAYS : 0));
       return { ...m, before, days: daysBetween(from, m.date), left: daysBetween(from, before) };
     })
     .filter((m) => m.left >= 0)
