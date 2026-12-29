@@ -1,4 +1,4 @@
-// Surfaces tournées à rayon variable (pot, sculpture de voix), construites rangée par rangée.
+// Surfaces tournées à rayon variable (pot à crayons), construites rangée par rangée.
 // Assez rapide pour suivre un curseur : positions et normales sont calculées directement, sans passe de lissage.
 import * as THREE from "three";
 

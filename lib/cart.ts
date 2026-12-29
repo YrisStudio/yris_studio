@@ -43,8 +43,9 @@ function read(): CartItem[] {
     cache = Array.isArray(raw)
       ? raw
           .filter((i) => typeof i?.slug === "string" && typeof i?.color === "string" && Number.isInteger(i?.qty))
-          // Sur devis, un objet personnalisé ne s'achète plus au panier (paniers gardés d'avant compris).
-          .filter((i) => !PERSO_QUOTE || !persoBySlug(i.slug))
+          // Sur devis, un objet personnalisé ne s'achète plus au panier (paniers gardés d'avant compris),
+          // et un objet retiré du catalogue s'en va.
+          .filter((i) => !i.slug.startsWith("perso-") || (!PERSO_QUOTE && persoBySlug(i.slug)))
           .map((i) => ({ slug: i.slug, qty: Math.min(Math.max(i.qty, 1), MAX_QTY), ...migrate(i), ...preview(i.view) }))
       : [];
   } catch {

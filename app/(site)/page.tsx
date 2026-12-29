@@ -20,7 +20,7 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: { absolute: `${site.name} · Écrivez un prénom, on en fait un objet` },
-  description: "Porte-clés, pots à crayons, photophores, vases : écrivez un prénom, voyez l'objet en 3D tout de suite, recevez-le chez vous. Imprimé dans notre atelier.",
+  description: "Porte-clés, pots à crayons, photophores, plaques de porte : écrivez un prénom, voyez l'objet en 3D tout de suite, recevez-le chez vous. Imprimé dans notre atelier.",
 };
 
 const facts = [

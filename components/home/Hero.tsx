@@ -130,7 +130,7 @@ export default function Hero() {
           canvas={canvas}
           drawn={drawn}
           role="img"
-          aria-label={`Cinq objets imprimés en 3D au prénom de ${shown} : un vase, un pot à crayons, une chaîne, un photophore et deux prénoms croisés`}
+          aria-label={`Quatre objets imprimés en 3D au prénom de ${shown} : un pot à crayons, une chaîne, un photophore et deux prénoms croisés`}
           className={`aspect-[390/420] w-full touch-pan-y select-none sm:mt-3 sm:aspect-auto sm:h-[clamp(400px,calc(100svh-404px),660px)] ${hot ? "cursor-pointer" : ""}`}
           onPointerMove={(e) => e.pointerType === "mouse" && point(e, true)}
           onPointerLeave={() => scene?.player.leave()}
@@ -161,7 +161,7 @@ export default function Hero() {
         </Frame>
         {/* Les mêmes liens, pour le clavier et les lecteurs d'écran. */}
         <ul className="sr-only">
-          {["voix", "pot", "chaine", "photophore", "prenoms-croises"].map((id) => (
+          {["pot", "chaine", "photophore", "prenoms-croises"].map((id) => (
             <li key={id}>
               <Link href={`/personnalisation/${id}`}>{persoById(id)!.name}</Link>
             </li>

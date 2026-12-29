@@ -8,7 +8,6 @@ import { buildChain, type Link } from "./chain";
 import { buildCrossed } from "./crossed";
 import { buildPot } from "./pot";
 import { buildLantern } from "./lantern";
-import { buildVoice } from "./voice";
 
 export type ModelInput = { model: PersoModel; text: string; text2: string; note: string; shape: string; size: string; values: PersoValues };
 export type Color = "base" | "letters" | "skin";
@@ -40,8 +39,6 @@ export function buildModel(face: Face, i: ModelInput): Built {
       return buildPot(face, i.text, i.shape, Number(i.values.torsion ?? 45), Number(i.values.relief ?? 60));
     case "photophore":
       return buildLantern(face, i.text, i.shape);
-    case "voix":
-      return buildVoice(face, i.values.voix ?? "", i.text, i.shape, i.size);
   }
 
   const parts: Part[] = [];

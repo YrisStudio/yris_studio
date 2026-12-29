@@ -30,7 +30,7 @@ function reminder(m: NextMoment) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// L'objet du prochain grand jour, vivant : les prénoms croisés se retournent, le vase se balance.
+// L'objet du prochain grand jour, vivant : les prénoms croisés se retournent, le cœur se balance.
 function Live({ product }: { product: PersoProduct }) {
   const { values } = useNamed(product);
   return (

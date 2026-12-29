@@ -13,33 +13,6 @@ export type Look = { base: string; letters: string; iris?: boolean };
 
 const plain = (color: THREE.ColorRepresentation, roughness = 0.5, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
-// Boule de craspedia : des dizaines de petits fleurons serrés. Faite une fois, partagée par tous les vases.
-let flower: THREE.BufferGeometry | null = null;
-function craspedia() {
-  if (flower) return flower;
-  const head = new THREE.IcosahedronGeometry(1, 12), p = head.getAttribute("position");
-  const seeds = Array.from({ length: 170 }, (_, i) => {
-    const y = 1 - (2 * (i + 0.5)) / 170, r = Math.sqrt(1 - y * y), a = i * 2.399963;
-    return [Math.cos(a) * r, y, Math.sin(a) * r];
-  });
-  const v = new THREE.Vector3(), known = new Map<number, number>(); // chaque sommet sert à six triangles
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i).normalize();
-    const key = Math.round(v.x * 5e3 + 5e3) * 1e8 + Math.round(v.y * 5e3 + 5e3) * 1e4 + Math.round(v.z * 5e3 + 5e3);
-    let k = known.get(key);
-    if (k === undefined) {
-      let near = -1;
-      for (const [x, y, z] of seeds) near = Math.max(near, x * v.x + y * v.y + z * v.z);
-      known.set(key, (k = 0.93 + 0.09 * Math.sqrt(Math.max(0, 1 - Math.min(1, Math.acos(Math.min(1, near)) / 0.17) ** 2))));
-    }
-    v.multiplyScalar(k);
-    p.setXYZ(i, v.x, v.y, v.z);
-  }
-  head.computeVertexNormals();
-  head.userData.shared = true;
-  return (flower = head);
-}
-
 export class Item {
   readonly group = new THREE.Group(); // origine : posé sur la table, ou accroché au clou
   readonly u = plaUniforms();
@@ -107,11 +80,6 @@ export class Item {
         this.box.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
       }
       if (input.model === "pot" && this.opts.props) this.box.max.y = 158;
-      if (input.model === "voix" && this.opts.props) {
-        // Trois craspedias : des boules jaunes sur tige, posées à la bonne hauteur du vase.
-        this.props.position.y = built.h;
-        this.box.max.y = built.h + 62;
-      }
     }
     if (input.model === "photophore") {
       this.u.uMap.value?.dispose();
@@ -155,7 +123,6 @@ export class Item {
       this.props.add(peg, cap, ring);
     }
     if (model === "pot" && this.opts.props) this.pencils();
-    if (model === "voix" && this.opts.props) this.flowers();
     if (glow) {
       const led = new THREE.Mesh(lathe([[0, 0], [18, 0], [18.6, 0.6], [18.6, 15.4], [18, 16], [14, 16], [13, 14.6], [0, 14.6]], 64), plain("#f2f1ec", 0.35));
       led.position.y = LANTERN.floor;
@@ -194,21 +161,6 @@ export class Item {
       this.props.add(g);
       this.pens.push({ mesh: g, y: foot.y, off: 0, v: 0 });
     });
-  }
-
-  private flowers() {
-    const stem = plain("#8a9a63", 0.7), ball = plain("#f0b414", 0.85), head = craspedia();
-    for (const [x, y, z, r] of [[-19, 43, 6, 9.6], [9, 53, -8, 8.6], [20, 27, 9, 7.8]]) {
-      const top = new THREE.Vector3(x, y, z);
-      const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-x * 0.5, -95, -z * 0.5), new THREE.Vector3(x * 0.28, -8, z * 0.28), top);
-      const s = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 1.05, 10), stem);
-      const b = new THREE.Mesh(head, ball);
-      b.position.copy(top);
-      b.scale.setScalar(r);
-      b.rotation.set(x, y, z);
-      s.castShadow = b.castShadow = b.receiveShadow = true;
-      this.props.add(s, b);
-    }
   }
 
   // Attrape la chaîne au point donné (repère de l'objet), ou la relâche.

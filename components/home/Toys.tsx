@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Moon, Sun } from "lucide-react";
-import VoiceField from "@/app/(site)/personnalisation/VoiceField";
 import { useNamed } from "@/components/PersoThumb";
 import ObjectView from "@/components/three/ObjectView";
 import { calm } from "@/components/three/View3D";
-import { fromPrice, PERSO_QUOTE, persoById, persoHref, persoImage, type PersoProduct, type PersoValues } from "@/lib/perso";
+import { fromPrice, PERSO_QUOTE, persoById, persoHref, persoImage, type PersoProduct } from "@/lib/perso";
 import { usePrenom } from "@/lib/prenom";
 
 const Poster = ({ product }: { product: PersoProduct }) => (
@@ -112,24 +111,10 @@ function Lantern() {
   );
 }
 
-function Voice() {
-  const product = persoById("voix")!, { values } = useNamed(product);
-  const [code, setCode] = useState("");
-  const v: PersoValues = { ...values, voix: code };
-  return (
-    <Tile product={product} hint="La forme de votre voix, en vrai." href={persoHref(product, code ? { voix: code } : undefined)} className="h-[560px] sm:h-[600px] lg:col-span-3">
-      <ObjectView product={product} values={v} label="Vase dont la silhouette suit votre voix" idle className="!absolute inset-x-0 bottom-36 top-0 sm:bottom-32" poster={<Poster product={product} />} />
-      <div className="absolute inset-x-5 bottom-2 sm:inset-x-6">
-        <VoiceField value={code} onChange={setCode} color="#7c3aed" compact />
-      </div>
-    </Tile>
-  );
-}
-
 function Chain() {
   const product = persoById("chaine")!, { values } = useNamed(product);
   return (
-    <Tile product={product} hint="Attrapez-la et secouez." href={persoHref(product)} className="h-[400px] sm:h-[460px] lg:col-span-2">
+    <Tile product={product} hint="Attrapez-la et secouez." href={persoHref(product)} className="h-[400px] sm:h-[600px] lg:col-span-3">
       <ObjectView product={product} values={values} label="Chaîne articulée, un maillon par lettre" idle className="!absolute inset-0" poster={<Poster product={product} />} />
     </Tile>
   );
@@ -143,7 +128,7 @@ function Pot() {
       product={product}
       hint="Tournez le motif."
       href={persoHref(product, torsion === "45" ? undefined : { torsion })}
-      className="h-[400px] sm:h-[460px] lg:col-span-2"
+      className="h-[400px] sm:h-[460px] lg:col-span-3"
       control={
         <input type="range" min={0} max={100} value={torsion} onChange={(e) => setTorsion(e.target.value)} aria-label="Torsion du motif" className="curseur block max-w-48" style={{ "--v": `${torsion}%` } as React.CSSProperties} />
       }
@@ -162,7 +147,7 @@ function Crossed() {
       product={product}
       hint="Un prénom de chaque côté."
       href={persoHref(product)}
-      className="h-[400px] sm:h-[460px] lg:col-span-2"
+      className="h-[400px] sm:h-[460px] lg:col-span-3"
       control={
         <button
           type="button"
@@ -183,17 +168,16 @@ export function ToysIntro() {
   const prenom = usePrenom();
   return (
     <>
-      Secouez la chaîne, éteignez la lumière, parlez au vase.{prenom && ` Ils portent déjà tous « ${prenom} ».`}
+      Éteignez la lumière, secouez la chaîne, tournez le pot.{prenom && ` Ils portent déjà tous « ${prenom} ».`}
     </>
   );
 }
 
-// Les cinq objets vedettes, un par rayon. Ce ne sont pas des images : chacun répond à sa façon.
+// Les quatre objets vedettes, un par rayon. Ce ne sont pas des images : chacun répond à sa façon.
 export default function Toys() {
   return (
     <div className="grid gap-4 sm:gap-5 lg:grid-cols-6">
       <Lantern />
-      <Voice />
       <Chain />
       <Pot />
       <Crossed />

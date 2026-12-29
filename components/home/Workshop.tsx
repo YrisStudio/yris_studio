@@ -15,7 +15,7 @@ export default function Workshop() {
   const body = useRef<HTMLDivElement>(null);
   return (
     <div>
-      <div role="group" aria-label="Choisir un objet" className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 xl:mx-0 xl:grid xl:grid-cols-[repeat(13,minmax(0,1fr))] xl:gap-1.5 xl:overflow-visible xl:px-0">
+      <div role="group" aria-label="Choisir un objet" className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 xl:mx-0 xl:grid xl:grid-cols-[repeat(12,minmax(0,1fr))] xl:gap-1.5 xl:overflow-visible xl:px-0">
         {items.map((p) => (
           <button
             key={p.id}

@@ -59,10 +59,10 @@ export default function Customizer({ productId, page = false }: { productId: str
   function add() {
     if (!ready) {
       // On dit ce qui manque et on y amène, plutôt qu'un bouton grisé sans explication.
-      const o = product.options.find((x) => (x.kind === "text" && !x.optional && !values[x.id]?.trim()) || (x.kind === "voice" && !values[x.id]));
+      const o = product.options.find((x) => x.kind === "text" && !x.optional && !values[x.id]?.trim());
       setMissing(o?.id ?? null);
       const el = form.current?.querySelector<HTMLElement>(`[data-champ="${o?.id}"]`);
-      el?.querySelector<HTMLElement>("[data-voix], input")?.focus({ preventScroll: true });
+      el?.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
       el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       return;
     }
@@ -146,11 +146,9 @@ export default function Customizer({ productId, page = false }: { productId: str
               <Field
                 o={o}
                 value={values[o.id] ?? ""}
-                values={values}
                 onChange={(v) => set(o.id, v)}
                 big={o.id === main?.id && main.kind === "text" && !main.optional}
                 error={missing === o.id}
-                tint={product.preview.base}
               />
             </div>
           ))}

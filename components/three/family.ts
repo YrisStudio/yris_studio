@@ -1,4 +1,4 @@
-// Scène d'accueil : les cinq objets vedettes réunis sur une table, tous avec le prénom tapé par le visiteur.
+// Scène d'accueil : les quatre objets vedettes réunis sur une table, tous avec le prénom tapé par le visiteur.
 import * as THREE from "three";
 import type { Face } from "./font";
 import { Stage, type Player } from "./engine";
@@ -26,14 +26,14 @@ const partner = (n: string) => {
 
 // Position en mm sur une image large, puis sur un écran de téléphone.
 const CAST: Cast[] = [
-  { id: "voix", at: [-162, 0, -30], tight: [-66, 0, -70], turn: 0.1, look: { base: "#f2f2ee", letters: "#7c3aed" }, input: (n) => plan("voix", n, { shape: "torsade", size: "s" }) },
-  { id: "pot", at: [-54, 0, -14], tight: [-50, 0, 40], turn: 0.06, look: { base: "#22a04b", letters: "#f2f2ee" }, input: (n) => plan("pot", n, { shape: "facettes", values: { torsion: "45", relief: "62" } }) },
-  { id: "photophore", at: [146, 0, -22], tight: [62, 0, 10], turn: -0.04, look: { base: "#f77f00", letters: "#f77f00" }, input: (n) => plan("photophore", n, { shape: "etoiles" }) },
-  { id: "prenoms-croises", at: [44, 0, 66], tight: [22, 0, 112], turn: Math.PI / 4, look: { base: "#f2f2ee", letters: "#d62828" }, input: (n) => plan("croises", n.slice(0, 10).trimEnd(), { size: "s", text2: partner(n.slice(0, 10).trimEnd()) }) },
-  { id: "chaine", at: [36, 0, -46], tight: [6, 0, -62], turn: 0, look: { base: "#2563eb", letters: "#f2f2ee" }, input: (n) => plan("chaine", n, { shape: "coeur" }) },
+  { id: "pot", at: [-112, 0, -14], tight: [-50, 0, 40], turn: 0.06, look: { base: "#22a04b", letters: "#f2f2ee" }, input: (n) => plan("pot", n, { shape: "facettes", values: { torsion: "45", relief: "62" } }) },
+  { id: "photophore", at: [112, 0, -22], tight: [62, 0, 10], turn: -0.04, look: { base: "#f77f00", letters: "#f77f00" }, input: (n) => plan("photophore", n, { shape: "etoiles" }) },
+  { id: "prenoms-croises", at: [-2, 0, 66], tight: [22, 0, 112], turn: Math.PI / 4, look: { base: "#f2f2ee", letters: "#d62828" }, input: (n) => plan("croises", n.slice(0, 10).trimEnd(), { size: "s", text2: partner(n.slice(0, 10).trimEnd()) }) },
+  { id: "chaine", at: [-10, 0, -46], tight: [6, 0, -62], turn: 0, look: { base: "#2563eb", letters: "#f2f2ee" }, input: (n) => plan("chaine", n, { shape: "coeur" }) },
 ];
 
-const ORDER = [1, 3, 4, 0, 2]; // le prénom passe d'un objet à l'autre dans cet ordre
+const POT = 0, LANTERN = 1, CROSSED = 2, CHAIN = 3; // rangs dans CAST
+const ORDER = [POT, CROSSED, CHAIN, LANTERN]; // le prénom passe d'un objet à l'autre dans cet ordre
 const ROW = 95; // longueur de la rangée de prénoms croisés pour « Léa », le prénom de l'image fixe
 
 export class FamilyPlayer implements Player {
@@ -53,7 +53,7 @@ export class FamilyPlayer implements Player {
   private eye = new THREE.Vector2();
   private ray = new THREE.Raycaster();
   private rain = new Rain();
-  ready = false; // les cinq objets sont construits : l'image fixe peut s'effacer
+  ready = false; // les quatre objets sont construits : l'image fixe peut s'effacer
   onHover?: (id: string | null, x: number, y: number) => void;
 
   constructor(env: THREE.Texture) {
@@ -90,14 +90,14 @@ export class FamilyPlayer implements Player {
   shower(kind: Confetti, tints: string[]) {
     const wide = this.aspect > 1.4, spots = this.cast.map((m) => (wide ? m.at : m.tight));
     const reach = wide ? { x: 270, z0: -70, z1: 150 } : { x: 120, z0: -90, z1: 170 };
-    this.rain.start(kind, tints, wide ? 78 : 44, reach, (x, z) => spots.every(([a, , b], i) => Math.hypot(x - a, z - b) > (i === 3 ? this.row / 2 + 12 : i === 4 ? 40 : 58)));
+    this.rain.start(kind, tints, wide ? 78 : 44, reach, (x, z) => spots.every(([a, , b], i) => Math.hypot(x - a, z - b) > (i === CROSSED ? this.row / 2 + 12 : i === CHAIN ? 40 : 58)));
   }
 
   set(face: Face, name: string) {
     for (const i of ORDER) {
       const m = this.cast[i], c = CAST[i], input = c.input(name);
       // Le prénom du photophore ne se lit qu'allumé : inutile de le refaire en plein jour.
-      if (i === 2 && m.item.built) continue;
+      if (i === LANTERN && m.item.built) continue;
       const done = (built: Built) => {
         this.wait[i] = () => {
           m.item.show(built, face, input, { ...c.look, iris: /^yris$/i.test(name) });
@@ -111,7 +111,7 @@ export class FamilyPlayer implements Player {
 
   point(nx: number, ny: number, speed?: { x: number; y: number }) {
     this.look.set(nx, ny);
-    const cam = this.stage.camera, chain = this.cast[4];
+    const cam = this.stage.camera, chain = this.cast[CHAIN];
     this.ray.setFromCamera(this.look, cam);
     if (speed) {
       const p = this.ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), chain.item.group.position), new THREE.Vector3());
@@ -145,7 +145,7 @@ export class FamilyPlayer implements Player {
     const waiting = this.since <= FADE;
     if (this.since >= 0) this.since += dt;
     const live = this.since > FADE;
-    if (live && waiting) this.cast[4].item.nudge();
+    if (live && waiting) this.cast[CHAIN].item.nudge();
     if (live) this.t += dt;
     // Un objet à la fois : le prénom se propage de l'un à l'autre.
     const turn = (this.gap -= dt) <= 0 ? ORDER.find((i) => this.wait[i]) : undefined;
@@ -157,34 +157,34 @@ export class FamilyPlayer implements Player {
     }
     const wide = Math.min(1, Math.max(0, (this.aspect - 1.05) / 0.75));
     // Un long prénom s'avance et rétrécit un peu : en tournant, la rangée ne touche ni le pot ni le photophore.
-    const cap = 165 * wide + 140 * (1 - wide), length = this.cast[3].item.built?.w ?? ROW, want = Math.min(length, cap);
+    const cap = 165 * wide + 140 * (1 - wide), length = this.cast[CROSSED].item.built?.w ?? ROW, want = Math.min(length, cap);
     this.row = this.ready ? this.row + (want - this.row) * (1 - Math.exp(-dt * 7)) : want;
     const out = Math.min(1, Math.max(0, (this.row - ROW) / (cap - ROW)));
-    this.cast[3].item.group.scale.setScalar(Math.min(1, this.row / length));
-    const at = this.cast.map((m, i) => m.at.map((v, k) => v * wide + m.tight[k] * (1 - wide) + (i === 3 ? out * [2, 0, 10 * wide + 18 * (1 - wide)][k] : 0)));
-    const hook = 168 * wide + 198 * (1 - wide); // hauteur habituelle du crochet
+    this.cast[CROSSED].item.group.scale.setScalar(Math.min(1, this.row / length));
+    const at = this.cast.map((m, i) => m.at.map((v, k) => v * wide + m.tight[k] * (1 - wide) + (i === CROSSED ? out * [2, 0, 10 * wide + 18 * (1 - wide)][k] : 0)));
+    const hook = 168 * wide + 190 * (1 - wide); // hauteur habituelle du crochet
     let moved = Math.abs(want - this.row) > 0.05;
     this.cast.forEach((m, i) => {
       const g = m.item.group, p = at[i];
       if (g.visible) {
         // Survol : l'objet se soulève un peu.
-        const goal = m.hot && i !== 4 ? 0.07 : 0;
+        const goal = m.hot && i !== CHAIN ? 0.07 : 0;
         m.liftV += ((goal - m.lift) * 150 - m.liftV * 17) * dt;
         m.lift += m.liftV * dt;
         if (Math.abs(m.liftV) > 0.0008) moved = true;
       }
-      const y = i === 4 ? g.position.y : Math.max(0, m.lift) * 120;
+      const y = i === CHAIN ? g.position.y : Math.max(0, m.lift) * 120;
       if (g.position.x !== p[0] || g.position.y !== y || g.position.z !== p[2]) moved = true;
       g.position.set(p[0], y, p[2]);
       let turn = m.turn;
-      if (i === 3) {
+      if (i === CROSSED) {
         // Prénoms croisés : un quart de tour toutes les cinq secondes, du prénom aux cœurs.
         const s = (this.t % 11) / 11, k = THREE.MathUtils.smootherstep(s, 0.42, 0.56) - THREE.MathUtils.smootherstep(s, 0.86, 1);
         turn = Math.PI / 4 - (k * Math.PI) / 2;
       }
       if (Math.abs(g.rotation.y - turn) > 1e-5) moved = true;
       g.rotation.y = turn;
-      if (i === 4) {
+      if (i === CHAIN) {
         // Au-delà de huit lettres, la chaîne rétrécit un peu : le crochet reste dans l'image.
         const h = m.item.built?.h ?? 100, k = Math.min(1, 158 / h), goal = Math.max(h * k + 34, hook), e = this.ready ? 1 - Math.exp(-dt * 7) : 1;
         if (Math.abs(goal - this.high) > 0.05 || Math.abs(k - g.scale.x) > 5e-4) moved = true;
@@ -204,11 +204,10 @@ export class FamilyPlayer implements Player {
     // Le cadre tient compte des objets à leur place finale, pas pendant leur arrivée.
     const pts: THREE.Vector3[] = [];
     const add = (x: number, z: number, r: number, h: number) => pts.push(...corners(new THREE.Box3(new THREE.Vector3(x - r, 0, z - r), new THREE.Vector3(x + r, h, z + r)), false));
-    add(at[0][0], at[0][2], 44, 205);
-    add(at[1][0], at[1][2], 40, 150);
-    add(at[2][0], at[2][2], 40, 100);
-    add(at[3][0], at[3][2], 34 + Math.max(0, this.row - ROW) * 0.354, 30);
-    add(at[4][0] + 10, at[4][2], 32, 185 + Math.max(0, this.high - hook));
+    add(at[POT][0], at[POT][2], 40, 150);
+    add(at[LANTERN][0], at[LANTERN][2], 40, 100);
+    add(at[CROSSED][0], at[CROSSED][2], 34 + Math.max(0, this.row - ROW) * 0.354, 30);
+    add(at[CHAIN][0] + 10, at[CHAIN][2], 32, Math.max(hook, this.high) + 17);
     this.eye.lerp(this.look, 1 - Math.exp(-dt * 3));
     const az = this.eye.x * 0.13 + Math.sin(this.t * 0.31) * 0.025, el = 0.2 - this.eye.y * 0.05;
     const cam = stage.camera;

@@ -38,7 +38,7 @@ export default function ObjectView({
   values: PersoValues;
   label: string;
   idle?: boolean; // balancement au repos
-  props?: boolean; // crayons, fleurs, bougie : mise en scène
+  props?: boolean; // crayons, bougie : mise en scène
   night?: boolean;
   side?: 0 | 1 | null;
   margin?: number;

@@ -1,9 +1,8 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { colorHex, PERSO_QUOTE, persoColors, typeText, type PersoOption, type PersoValues } from "@/lib/perso";
+import { PERSO_QUOTE, persoColors, typeText, type PersoOption } from "@/lib/perso";
 import { shortPrice } from "@/lib/site";
-import VoiceField from "./VoiceField";
 
 const title = "rond text-[17px] font-semibold";
 // Coche lisible sur les teintes claires comme sur les foncées.
@@ -13,29 +12,17 @@ const pale = new Set(["Blanc", "Jaune", "Gris", "Orange"]);
 export default function Field({
   o,
   value,
-  values,
   onChange,
   big,
   error,
-  tint,
 }: {
   o: PersoOption;
   value: string;
-  values: PersoValues;
   onChange: (v: string) => void;
   big: boolean;
   error: boolean;
-  tint: string;
 }) {
   const id = `perso-${o.id}`;
-  if (o.kind === "voice")
-    return (
-      <div>
-        <VoiceField value={value} onChange={onChange} color={colorHex(values[tint])} />
-        {error && <p className="mt-2 text-[15px] text-red-700">Enregistrez quelques mots, le vase prend leur forme.</p>}
-      </div>
-    );
-
   if (o.kind === "text") {
     const left = o.max - value.length; // lettres restantes, dites seulement quand on approche de la limite
     return (

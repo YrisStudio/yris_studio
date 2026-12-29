@@ -120,12 +120,11 @@ const POSES: Record<string, Pose> = {
   croises: { az: -Math.PI / 4, el: 0.12, fov: 8, sway: 0, margin: 0.8 },
   pot: { az: -0.16, el: 0.3, fov: 20, sway: 0.4, margin: 0.86 },
   photophore: { az: -0.12, el: 0.26, fov: 20, sway: 0.42, margin: 0.74 },
-  voix: { az: -0.2, el: 0.16, fov: 18, sway: 0.5, margin: 0.86 },
   urne: { az: -0.14, el: 0.2, fov: 20, sway: 0.42, margin: 0.82 },
   plaque: { az: -0.3, el: 0.3, fov: 18, sway: 0.4, margin: 0.8 },
   duo: { az: -0.26, el: 0.2, fov: 18, sway: 0.42, margin: 0.82 },
 };
-const ROUND = new Set(["pot", "photophore", "voix", "urne"]);
+const ROUND = new Set(["pot", "photophore", "urne"]);
 
 // Image fixe affichée avant la 3D : centre et côté du carré, en pixels de la vue.
 export type Still = { x: number; y: number; s: number };

@@ -16,17 +16,12 @@ export type PersoOption =
   // Un choix parmi plusieurs (taille, forme…), avec un supplément éventuel.
   | { kind: "choice"; id: string; label: string; choices: { id: string; label: string; hint?: string; extraCents?: number }[] }
   // Un réglage de 0 à 100, déplacé avec un curseur.
-  | { kind: "range"; id: string; label: string; default: number; ends: [string, string] }
-  // La forme d'une voix : VOICE_N hauteurs, un caractère chacune (0-9a-z). Le son ne quitte jamais l'appareil.
-  | { kind: "voice"; id: string; label: string };
-
-export const VOICE_N = 48;
-const VOICE_RE = new RegExp(`^[0-9a-z]{${VOICE_N}}$`);
+  | { kind: "range"; id: string; label: string; default: number; ends: [string, string] };
 
 // Gabarits 3D disponibles (formes dans components/three/).
 export type PersoModel =
   | "porte-cles" | "plaque" | "patte" | "medaille" | "porte" | "duo" | "urne"
-  | "chaine" | "croises" | "pot" | "photophore" | "voix";
+  | "chaine" | "croises" | "pot" | "photophore";
 
 // Aperçu 3D en direct : quel gabarit, et quelles options il lit (identifiants d'options).
 export type PersoPreview = {
@@ -44,13 +39,12 @@ export type PersoPreview = {
 };
 
 // Les rayons, chacun avec son objet vedette (le premier de la liste ci-dessous qui porte ce rayon).
-export type Rayon = Extract<Category, "Accessoires" | "Evenements" | "Bureau" | "Maison" | "Art">;
+export type Rayon = Extract<Category, "Accessoires" | "Evenements" | "Bureau" | "Maison">;
 export const rayons: { id: Rayon; label: string }[] = [
   { id: "Accessoires", label: "Porte-clés et médailles" },
   { id: "Evenements", label: "Événements" },
   { id: "Bureau", label: "Bureau" },
   { id: "Maison", label: "Maison" },
-  { id: "Art", label: "Art" },
 ];
 
 export type PersoProduct = {
@@ -240,50 +234,6 @@ export const persoProducts: PersoProduct[] = [
     warn: "Bougie LED uniquement. Jamais de vraie flamme à l'intérieur.",
     print:
       "Imprimer debout, sans support. Deux matières : peau extérieure blanche (1 mm) et paroi intérieure (1,2 mm) dans la couleur de nuit. Remplissage 100 %. Le prénom est un creux dans la paroi intérieure : il ne se voit pas une fois éteint.",
-  },
-  {
-    id: "voix",
-    slug: "perso-voix",
-    name: "Vase de voix",
-    short: "Vase de voix",
-    text: "Dites quelques mots : leur forme devient un vase. Aucun autre n'aura la même silhouette.",
-    rayon: "Art",
-    star: true,
-    priceCents: 3500,
-    without: "Fleurs non fournies",
-    options: [
-      { kind: "voice", id: "voix", label: "La voix" },
-      { kind: "text", id: "texte", label: "Écrit sur le pied", max: 14, placeholder: "Ex. Bonne nuit", optional: true },
-      {
-        kind: "choice",
-        id: "style",
-        label: "Style",
-        choices: [
-          { id: "torsade", label: "Torsadé" },
-          { id: "lisse", label: "Lisse" },
-          { id: "facettes", label: "Facettes" },
-        ],
-      },
-      {
-        kind: "choice",
-        id: "taille",
-        label: "Hauteur",
-        choices: [
-          { id: "s", label: "15 cm", hint: "Pour une étagère" },
-          { id: "l", label: "21 cm", hint: "Pour un meuble", extraCents: 1400 },
-        ],
-      },
-      { kind: "color", id: "fond", label: "Vase", default: "Violet" },
-      { kind: "color", id: "lettres", label: "Texte du pied", default: "Blanc" },
-    ],
-    preview: { model: "voix", shape: "style", size: "taille", text: "texte", base: "fond", letters: "lettres", sample: "" },
-    specs: [
-      ["Votre enregistrement", "Il reste sur votre appareil : seule la forme nous est envoyée"],
-      ["Durée", "Jusqu'à 6 secondes, silences coupés"],
-      ["Diamètre", "Environ 10 cm au plus large"],
-      ["Fleurs", "Séchées ou artificielles, non fournies : le vase n'est pas garanti étanche"],
-    ],
-    print: "Imprimer debout, sans support (pentes limitées à 50°). Parois 2,2 mm, fond 3 mm. Texte du pied 0,9 mm en relief, dans la deuxième couleur.",
   },
   {
     id: "patte-chien",
@@ -541,10 +491,6 @@ export function checkValues(p: PersoProduct, raw: unknown): PersoValues | null {
       const n = Number(src[o.id]);
       if (!Number.isInteger(n) || n < 0 || n > 100) return null;
       v[o.id] = String(n);
-    } else if (o.kind === "voice") {
-      const w = String(src[o.id] ?? "");
-      if (!VOICE_RE.test(w)) return null;
-      v[o.id] = w;
     } else {
       const c = String(src[o.id] ?? "");
       if (!o.choices.some((x) => x.id === c)) return null;
@@ -577,9 +523,7 @@ export function persoLines(p: PersoProduct, v: PersoValues) {
           ? (o.choices.find((c) => c.id === v[o.id])?.label ?? v[o.id])
           : o.kind === "range"
             ? `${v[o.id]} %`
-            : o.kind === "voice"
-              ? "enregistrée"
-              : v[o.id],
+            : v[o.id],
     }));
 }
 
@@ -609,7 +553,7 @@ export function valuesFromHash(p: PersoProduct, hash: string): PersoValues {
     if (raw === null) continue;
     // Une valeur inconnue (lien abîmé) est ignorée : l'objet garde son réglage de départ.
     if (o.kind === "text") v[o.id] = cleanText(raw, o.max);
-    else if (o.kind === "color" ? persoColors.some((c) => c.name === raw) : o.kind === "choice" ? o.choices.some((c) => c.id === raw) : o.kind === "range" ? /^\d{1,2}$|^100$/.test(raw) : VOICE_RE.test(raw)) v[o.id] = raw;
+    else if (o.kind === "color" ? persoColors.some((c) => c.name === raw) : o.kind === "choice" ? o.choices.some((c) => c.id === raw) : /^\d{1,2}$|^100$/.test(raw)) v[o.id] = raw;
   }
   return v;
 }
