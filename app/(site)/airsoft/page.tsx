@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Crosshair, Shield, Users, Wrench } from "lucide-react";
 import { ProductCard } from "@/components/sections";
 import { Container, lineBtn, PrimaryLink } from "@/components/ui";
 import { tactical } from "@/lib/fonts";
 import { getProducts } from "@/lib/products";
-import { shopCategories } from "@/lib/site";
+import { AIRSOFT, shopCategories } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Airsoft",
@@ -27,6 +28,7 @@ const subTexts = {
 } as const;
 
 export default async function AirsoftPage() {
+  if (!AIRSOFT) redirect("/boutique");
   const products = (await getProducts()).filter((p) => p.category === "Airsoft");
 
   const team = "/demande?type=sur-mesure&perso=Airsoft%20%E2%80%94%20commande%20%C3%A9quipe%20%3A%20";

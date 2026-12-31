@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/app/admin/useAction";
 import { UserRound } from "lucide-react";
 import { assignOrder } from "../actions";
 
@@ -8,7 +9,7 @@ import { assignOrder } from "../actions";
 export default function AssignSelect({ id, value, people }: { id: string; value: string | null; people: string[] }) {
   const [current, setCurrent] = useState(value ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const options = value && !people.includes(value) ? [...people, value] : people;
 
   return (

@@ -92,6 +92,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const hasPerso = Boolean(order.items?.some((i) => persoBySlug(i.slug)));
   const first = order.customer_name?.trim().split(/\s+/)[0] || "à vous";
   const paidOnline = order.payment === "payée";
+  const todo = step === "prix" && order.final_cents !== null ? { title: "Envoie ton prix", text: "Il est déjà rempli. Vérifie-le, puis envoie-le au client." } : next[step];
 
   // Les mêmes textes que les vrais emails (Paramètres → Emails, sinon ceux d'origine).
   const mail = (status: string) => {
@@ -169,8 +170,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       {/* La seule chose à faire maintenant */}
       <section aria-label="À faire maintenant" className={`mt-5 rounded-2xl border p-4 sm:p-6 ${step === "fini" || step === "annulee" ? "border-line bg-panel" : "border-accent/40 bg-accent/[0.05]"}`}>
         {step !== "fini" && step !== "annulee" && <p className="text-[12.5px] font-medium text-accent">{step === "attente" ? "On attend" : "À faire maintenant"}</p>}
-        <h2 className="mt-0.5 text-[20px] font-semibold">{next[step].title}</h2>
-        <p className="mb-4 mt-1 text-[14.5px] text-fg/75">{next[step].text}</p>
+        <h2 className="mt-0.5 text-[20px] font-semibold">{todo.title}</h2>
+        <p className="mb-4 mt-1 text-[14.5px] text-fg/75">{todo.text}</p>
 
         {step === "prix" && priceForm(true)}
         {(step === "attente" || step === "lancer") && start}
@@ -231,10 +232,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <ul className="mt-2 text-[14px]">
             {order.customer_email && (
               <li>
-                <a href={`mailto:${order.customer_email}?subject=${encodeURIComponent(`Votre commande ${orderRef(order.id)}`)}`} className="flex min-h-10 items-center gap-2.5 hover:text-accent">
+                <Link href={`/admin/boite?${new URLSearchParams({ v: "nouveau", a: order.customer_email, o: `Votre commande ${orderRef(order.id)}` })}`} className="flex min-h-10 items-center gap-2.5 hover:text-accent">
                   <Mail size={15} className="shrink-0 text-muted" aria-hidden />
                   <span className="min-w-0 break-all">{order.customer_email}</span>
-                </a>
+                </Link>
               </li>
             )}
             {order.phone && (
@@ -280,13 +281,15 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   <p className="whitespace-pre-line text-[13px]">{e.body}</p>
                 </li>
               ))}
-              <li className="relative">
-                <span className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-fg/40" aria-hidden />
-                <p className="text-[11.5px] text-muted">
-                  <span className="font-medium text-fg/80">{eventLabel.creation}</span> · {dateTime.format(new Date(order.created_at))}
-                </p>
-                <p className="text-[13px]">Demande envoyée depuis le site.</p>
-              </li>
+              {!events.some((e) => e.kind === "creation") && (
+                <li className="relative">
+                  <span className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-fg/40" aria-hidden />
+                  <p className="text-[11.5px] text-muted">
+                    <span className="font-medium text-fg/80">{eventLabel.creation}</span> · {dateTime.format(new Date(order.created_at))}
+                  </p>
+                  <p className="text-[13px]">Demande envoyée depuis le site.</p>
+                </li>
+              )}
             </ol>
             {order.admin_note && (
               <p className="mt-4 rounded-md border border-line bg-bg/50 p-3 text-[12.5px] text-muted">

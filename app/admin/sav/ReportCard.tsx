@@ -49,12 +49,12 @@ export default function ReportCard({
           </p>
           <p className="text-[11.5px] text-muted">{dateTime.format(new Date(r.created_at))}</p>
         </div>
-        <a
-          href={`mailto:${r.email}?subject=${encodeURIComponent("Votre signalement Yris")}`}
+        <Link
+          href={`/admin/boite?${new URLSearchParams({ v: "nouveau", a: r.email, o: "Votre signalement Yris" })}`}
           className="inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-[12px] text-muted transition hover:border-line-strong hover:text-fg"
         >
           <Mail size={12} aria-hidden /> Répondre
-        </a>
+        </Link>
       </div>
 
       <p className="whitespace-pre-line px-4 py-3 text-[13.5px] leading-relaxed">{r.message}</p>

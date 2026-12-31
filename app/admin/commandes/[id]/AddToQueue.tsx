@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/app/admin/useAction";
 import Link from "next/link";
 import { LoaderCircle, Plus } from "lucide-react";
 import { addJobFromOrder } from "../../atelier/actions";
 
 // Envoie la commande dans la file d'impression de l'atelier (avec les grammes et heures du devis).
 export default function AddToQueue({ id, ready }: { id: string; ready: boolean }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   return (
     <div className="flex flex-wrap items-center gap-2">

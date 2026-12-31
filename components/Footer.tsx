@@ -1,7 +1,7 @@
 import Link from "next/link";
 import NewsletterForm from "@/components/NewsletterForm";
 import { legalLinks } from "@/lib/legal";
-import { nav, phoneHref, site } from "@/lib/site";
+import { AIRSOFT, nav, phoneHref, site } from "@/lib/site";
 
 const link = "w-fit text-muted transition hover:text-fg";
 
@@ -23,9 +23,11 @@ export default function Footer() {
               {l.label}
             </Link>
           ))}
-          <Link href="/airsoft" className={link}>
-            Airsoft
-          </Link>
+          {AIRSOFT && (
+            <Link href="/airsoft" className={link}>
+              Airsoft
+            </Link>
+          )}
         </nav>
         <div className="flex flex-col gap-3">
           <a href={phoneHref} className={link}>

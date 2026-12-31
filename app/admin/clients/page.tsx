@@ -12,14 +12,14 @@ export const metadata = { title: "Clients" };
 
 export default async function AdminClients() {
   await requireAdmin();
-  const [orders, records, accounts] = await Promise.all([getAllOrders(), getClientRecords(), getAccounts()]);
-  const clients = buildClients(orders, records, accounts);
+  const supabase = await createClient();
+  const [orders, records, accounts, { data: regulars }] = await Promise.all([getAllOrders(), getClientRecords(), getAccounts(), supabase.from("recurring_orders").select("customer_email, customer_name, customer_company").eq("active", true)]);
+  const clients = buildClients(orders, records, accounts, regulars ?? []);
   const spent = clients.reduce((n, c) => n + c.spentCents, 0);
   const buyers = clients.filter((c) => c.orders > 0).length;
 
   // À relancer : ont commandé, rien en cours, dernière commande il y a plus de 4 mois.
   const limit = new Date().getTime() - 120 * 86_400_000;
-  const supabase = await createClient();
   const { data: notes } = await supabase.from("client_notes").select("client_email, created_at").like("body", "Relance envoyée%").order("created_at", { ascending: false });
   const relanced = new Map<string, string>();
   for (const n of notes ?? []) if (!relanced.has(n.client_email)) relanced.set(n.client_email, n.created_at);

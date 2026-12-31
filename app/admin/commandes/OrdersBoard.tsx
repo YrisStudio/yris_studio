@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
+import OrderPiles, { inPile } from "./OrderPiles";
 import OrderRow from "./OrderRow";
 import type { AdminOrder } from "@/lib/orders";
 import { orderRef } from "@/lib/site";
-import { stepMeta, stepOf, todoSteps, type Step } from "@/lib/steps";
+import { closedPiles, openPiles } from "@/lib/steps";
 
 const fold = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-// Les commandes, rangées par ce qu'il y a à faire. Rien ne se change ici : on ouvre la commande, et elle guide.
+// Les commandes, rangées par statut. Rien ne se change ici : on ouvre la commande, et elle guide.
 export default function OrdersBoard({ orders, people, me, lateIds }: { orders: AdminOrder[]; people: string[]; me: string | null; lateIds: string[] }) {
   const [query, setQuery] = useState("");
   const [who, setWho] = useState("");
@@ -19,20 +20,7 @@ export default function OrdersBoard({ orders, people, me, lateIds }: { orders: A
     if (who && (who === "personne" ? o.assigned_to : o.assigned_to !== who)) return false;
     return !q || fold([orderRef(o.id), o.customer_name, o.customer_email, o.customer_company, o.product_name, o.details, o.city, o.quote_number, o.invoice_number].filter(Boolean).join(" ")).includes(q);
   });
-  // Urgentes d'abord, puis la date promise la plus proche, puis la plus ancienne.
-  const of = (s: Step) =>
-    shown
-      .filter((o) => stepOf(o) === s)
-      .sort((a, b) => Number(b.priority === "urgente") - Number(a.priority === "urgente") || (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || a.created_at.localeCompare(b.created_at));
-  const rows = (list: AdminOrder[]) => (
-    <ul className="divide-y divide-line">
-      {list.map((o) => (
-        <OrderRow key={o.id} order={o} late={lateIds.includes(o.id)} />
-      ))}
-    </ul>
-  );
-  const active = [...todoSteps, "attente" as const].map((s) => ({ s, list: of(s) })).filter((g) => g.list.length);
-  const closed = (["fini", "annulee"] as const).map((s) => ({ s, list: of(s).reverse() })).filter((g) => g.list.length);
+  const closed = closedPiles.map((pile) => ({ pile, list: inPile(shown, pile).reverse() })).filter((g) => g.list.length);
 
   return (
     <div>
@@ -60,29 +48,19 @@ export default function OrdersBoard({ orders, people, me, lateIds }: { orders: A
         )}
       </div>
 
-      {active.length === 0 && (
-        <p className="flex items-center gap-2.5 rounded-2xl border border-line bg-panel px-5 py-5 text-[15px]">
-          <CheckCircle2 size={19} className="shrink-0 text-accent" aria-hidden />
-          {q || who ? "Aucune commande en cours ne correspond." : "Aucune commande en cours."}
-        </p>
-      )}
       <div className="space-y-5">
-        {active.map(({ s, list }) => (
-          <section key={s} aria-label={stepMeta[s].group}>
-            <h2 className="text-[16px] font-medium">
-              {stepMeta[s].group} <span className="font-mono text-[14px] text-muted">{list.length}</span>
-            </h2>
-            <p className="mb-2 text-[13px] text-muted">{stepMeta[s].hint}</p>
-            <div className="overflow-hidden rounded-2xl border border-line bg-panel">{rows(list)}</div>
-          </section>
-        ))}
-        {closed.map(({ s, list }) => (
-          <details key={`${s}-${Boolean(q)}`} open={Boolean(q)} className="group overflow-hidden rounded-2xl border border-line bg-panel">
+        <OrderPiles orders={shown} piles={openPiles} lateIds={lateIds} empty={q || who ? "Rien à traiter dans cette recherche." : "Rien à traiter pour le moment."} />
+        {closed.map(({ pile, list }) => (
+          <details key={`${pile.id}-${Boolean(q)}`} open={Boolean(q)} className="group overflow-hidden rounded-2xl border border-line bg-panel">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 text-[15px] hover:bg-fg/[0.03] sm:px-5 [&::-webkit-details-marker]:hidden">
-              {stepMeta[s].group} <span className="font-mono text-[14px] text-muted">{list.length}</span>
+              {pile.label} <span className="font-mono text-[14px] text-muted">{list.length}</span>
               <ChevronDown size={17} className="ml-auto text-muted transition-transform group-open:rotate-180" aria-hidden />
             </summary>
-            <div className="border-t border-line">{rows(list)}</div>
+            <ul className="divide-y divide-line border-t border-line">
+              {list.map((o) => (
+                <OrderRow key={o.id} order={o} late={lateIds.includes(o.id)} />
+              ))}
+            </ul>
           </details>
         ))}
       </div>

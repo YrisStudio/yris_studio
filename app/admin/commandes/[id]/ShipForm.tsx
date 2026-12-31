@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/app/admin/useAction";
 import Link from "next/link";
 import { ExternalLink, PackageCheck, Tag } from "lucide-react";
 import MailDialog from "../MailDialog";
@@ -14,7 +15,7 @@ export default function ShipForm({ id, carrier, tracking, abroad, to, first }: {
   const [who, setWho] = useState(carrier ?? "Lettre suivie");
   const [code, setCode] = useState(tracking ?? "");
   const [ask, setAsk] = useState<"mail" | "none" | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const clean = code.replace(/\s+/g, "").toUpperCase();
 

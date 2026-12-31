@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { orderRef, site } from "@/lib/site";
 
 // Envoi d'emails via l'API Resend (https://resend.com/docs/api-reference/emails/send-email).
@@ -25,6 +26,9 @@ async function sendWithId(payload: Payload, idempotencyKey?: string): Promise<st
     return null;
   }
 
+  // Un en-tête HTTP refuse les retours à la ligne, les emojis, etc. et Resend s'arrête à 256 caractères : sinon, une empreinte.
+  const key = idempotencyKey && !/^[\x21-\x7e]{1,256}$/.test(idempotencyKey) ? createHash("sha256").update(idempotencyKey).digest("hex") : idempotencyKey;
+
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch("https://api.resend.com/emails", {
@@ -32,7 +36,7 @@ async function sendWithId(payload: Payload, idempotencyKey?: string): Promise<st
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+          ...(key ? { "Idempotency-Key": key } : {}),
         },
         body: JSON.stringify({ from: FROM(), ...payload }),
       });
@@ -59,7 +63,7 @@ export async function resendGet<T>(path: string): Promise<T | null> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return null;
   try {
-    const res = await fetch(`https://api.resend.com${path}`, { headers: { Authorization: `Bearer ${apiKey}` }, cache: "no-store" });
+    const res = await fetch(`https://api.resend.com${path}`, { headers: { Authorization: `Bearer ${apiKey}` }, cache: "no-store", signal: AbortSignal.timeout(8000) });
     if (!res.ok) {
       console.error("Resend :", res.status, await res.text());
       return null;

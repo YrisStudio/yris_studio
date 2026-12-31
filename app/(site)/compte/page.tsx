@@ -160,7 +160,8 @@ export default async function ComptePage() {
           <div className="min-w-0 flex-1">
             <h2 className="rond text-[20px] font-semibold tracking-[-0.01em]">Parrainez un ami</h2>
             <p className="mt-1 max-w-xl text-muted">
-              Il a {REFERRAL_PERCENT} % de réduction sur sa première commande avec votre code, et vous recevez un bon de {formatPrice(REFERRAL_REWARD_CENTS)} dès qu&apos;il a payé.
+              Il a {REFERRAL_PERCENT} % de réduction sur sa première commande avec votre code, et vous recevez un bon de {formatPrice(REFERRAL_REWARD_CENTS)}{" "}
+              dès qu&apos;il a payé.
             </p>
           </div>
           <p className="titre select-all rounded-2xl bg-bg px-6 py-4 text-center text-[24px] !tracking-[0.04em]">{referral.code}</p>

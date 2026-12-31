@@ -1,7 +1,7 @@
 {
   "name": "Gestionnaire Yris",
   "short_name": "Yris",
-  "description": "Commandes, atelier, stock et clients de Yris Studio.",
+  "description": "Commandes, messages et clients de Yris Studio.",
   "id": "/admin",
   "start_url": "/admin",
   "scope": "/",
@@ -17,8 +17,8 @@
   ],
   "shortcuts": [
     { "name": "Commandes", "url": "/admin/commandes" },
+    { "name": "Messages", "url": "/admin/boite" },
     { "name": "Impressions", "url": "/admin/atelier" },
-    { "name": "Stock", "url": "/admin/stock" },
     { "name": "Calculateur de prix", "url": "/admin/outils#prix" }
   ]
 }

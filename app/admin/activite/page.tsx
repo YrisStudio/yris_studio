@@ -38,7 +38,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
 
       {list.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line-strong px-4 py-10 text-center text-[13px] text-muted">
-          Rien pour l&apos;instant. Chaque changement de statut, devis, expédition ou tâche terminée apparaîtra ici.
+          Rien pour l&apos;instant. Chaque changement de statut, prix envoyé ou expédition apparaîtra ici.
         </p>
       ) : (
         <div className="space-y-5">

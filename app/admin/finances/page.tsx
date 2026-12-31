@@ -141,7 +141,7 @@ export default async function FinancesPage() {
         </Link>
       </PageHeader>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <Card title="Déclaration URSSAF" icon={Landmark}>
           <div className={`rounded-md border px-3 py-2.5 ${daysToDue <= 10 ? "border-amber-400/40 bg-amber-400/10" : "border-line bg-bg/40"}`}>
             <p className="flex items-center gap-1.5 text-[13px] font-medium">
@@ -154,12 +154,13 @@ export default async function FinancesPage() {
             </p>
             <p className="mt-0.5 text-[12px] text-muted">
               Avant le {longDate.format(previous.due)}
-              {daysToDue >= 0 ? ` (dans ${daysToDue} jour${daysToDue > 1 ? "s" : ""})` : " (date passée)"} sur autoentrepreneur.urssaf.fr. À déclarer même si
-              c&apos;est 0 €.
+              {daysToDue >= 0 ? ` (dans ${daysToDue} jour${daysToDue > 1 ? "s" : ""})` : " (date passée)"}{" "}
+              sur autoentrepreneur.urssaf.fr. À déclarer même si c&apos;est 0 €.
             </p>
           </div>
           <p className="mt-3 text-[12.5px] text-muted">
-            En cours : {current.label} · <span className="font-mono text-fg">{formatPrice(curCA)}</span> encaissés pour l&apos;instant.
+            En cours : {current.label} · <span className="font-mono text-fg">{formatPrice(curCA)}</span>{" "}
+            encaissés pour l&apos;instant.
           </p>
           {manager && <FinanceSettingsForm settings={settings} />}
         </Card>
@@ -212,7 +213,7 @@ export default async function FinancesPage() {
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card title="Marge réelle des dernières ventes" icon={PiggyBank}>
           {margins.length === 0 ? (
             <p className="text-[13px] text-muted">Pas encore de vente encaissée.</p>

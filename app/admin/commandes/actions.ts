@@ -211,6 +211,5 @@ export async function assignOrder(id: string, who: string): Promise<ActionState>
   await logEvent(supabase, id, "note", assignee ? `Confiée à ${assignee}` : "Plus assignée");
   await logActivity(assignee ? `a confié la commande à ${assignee}` : "a retiré l'assignation de la commande", orderRef(id), `/admin/commandes/${id}`);
   refresh(id);
-  revalidatePath("/admin/todo");
   return { status: "success" };
 }

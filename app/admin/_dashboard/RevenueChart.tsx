@@ -51,7 +51,7 @@ export default function RevenueChart({ data }: { data: Point[] }) {
           {/* Axe et grille */}
           <div className="relative w-10 shrink-0">
             {axis.map((t) => (
-              <span key={t} className="absolute right-2 -translate-y-1/2 font-mono text-[10px] text-muted" style={{ bottom: `${(t / top) * 100}%` }}>
+              <span key={t} className="absolute right-2 translate-y-1/2 font-mono text-[10px] text-muted" style={{ bottom: `${(t / top) * 100}%` }}>
                 {short(t)}
               </span>
             ))}

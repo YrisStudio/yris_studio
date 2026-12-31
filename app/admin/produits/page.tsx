@@ -5,7 +5,7 @@ import PageHeader from "../PageHeader";
 import { requireAdmin } from "@/lib/admin";
 import { sales } from "@/lib/finance";
 import { getAllOrders } from "@/lib/orders";
-import { getCollections, productColumns, toProduct, type ProductRow } from "@/lib/products";
+import { getCollections, isShown, productColumns, toProduct, type ProductRow } from "@/lib/products";
 import { categoryLabel, formatPrice } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,7 +15,7 @@ export default async function AdminProducts() {
   await requireAdmin();
   const supabase = await createClient();
   const { data } = await supabase.from("products").select(productColumns).order("position").order("name");
-  const products = ((data ?? []) as ProductRow[]).map(toProduct);
+  const products = ((data ?? []) as ProductRow[]).filter(isShown).map(toProduct);
   const live = products.filter((p) => p.active).length;
   const [orders, collections] = await Promise.all([getAllOrders(), getCollections()]);
 

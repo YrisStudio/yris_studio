@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     // Objet retiré du catalogue.
     { source: "/personnalisation/voix", destination: "/personnalisation", permanent: false },
+    // Pages retirées du gestionnaire (l'historique y mène encore). Les commandes régulières sont dans la fiche du client.
+    { source: "/admin/:page(stock|modeles|projets|todo)", destination: "/admin", permanent: false },
+    { source: "/admin/recurrentes", destination: "/admin/clients", permanent: false },
     {
       source: "/personnalisation",
       has: [{ type: "query", key: "modele", value: "(?<modele>porte-cles|plaque|plaque-porte|medaille|patte-chien|patte-chat|urne-animal|coeur-duo)" }],

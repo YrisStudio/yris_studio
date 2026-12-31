@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
 import rendus from "@/lib/rendus-photos.json";
-import type { Category, Product } from "@/lib/site";
+import { AIRSOFT, type Category, type Product } from "@/lib/site";
 
 // Articles de la boutique, lus dans la table products (gérée dans Gestionnaire → Produits).
 
@@ -45,6 +45,9 @@ function photosOf(r: ProductRow) {
   };
 }
 
+// Article à montrer, sur le site comme dans le gestionnaire (voir AIRSOFT dans lib/site.ts).
+export const isShown = (p: Pick<Product, "category">) => AIRSOFT || p.category !== "Airsoft";
+
 export const toProduct = (r: ProductRow): Product => ({
   id: r.id,
   slug: r.slug,
@@ -72,7 +75,7 @@ export const getProducts = cache(async (): Promise<Product[]> => {
   if (!supabase) return [];
   const { data, error } = await supabase.from("products").select(productColumns).eq("active", true).order("position").order("name");
   if (error) console.error("Produits :", error.message);
-  return ((data ?? []) as ProductRow[]).map(toProduct);
+  return ((data ?? []) as ProductRow[]).filter(isShown).map(toProduct);
 });
 
 export async function getProduct(slug: string): Promise<Product | null> {

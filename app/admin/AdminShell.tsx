@@ -5,11 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
-  Boxes,
   Newspaper,
   Percent,
-  Repeat,
-  FolderKanban,
   History,
   Wallet,
   CalendarDays,
@@ -19,12 +16,9 @@ import {
   ChevronsRight,
   CornerDownLeft,
   Inbox,
-  Cylinder,
   LayoutDashboard,
   LifeBuoy,
-  ListTodo,
   Loader2,
-  Package,
   Users,
   Printer,
   Settings,
@@ -48,22 +42,17 @@ type Group = { title: string; items: Item[] };
 const mainItems: Item[] = [
   { href: "/admin", label: "Accueil", icon: LayoutDashboard, keywords: "tableau de bord chiffres" },
   { href: "/admin/commandes", label: "Commandes", icon: Inbox, keywords: "devis kanban" },
-  { href: "/admin/produits", label: "Produits", icon: Store, keywords: "boutique articles photos prix couleurs catalogue collections stock statistiques" },
+  { href: "/admin/boite", label: "Messages", icon: Mail, keywords: "boîte de réception mails emails messages contact répondre écrire envoyés pubs gmail" },
+  { href: "/admin/clients", label: "Clients", icon: Users, keywords: "clients pros fiches étiquettes notes commandes régulières récurrentes abonnement" },
+  { href: "/admin/produits", label: "Produits", icon: Store, keywords: "boutique articles photos prix couleurs catalogue collections statistiques" },
   { href: "/admin/atelier", label: "Impressions", icon: Printer, keywords: "atelier file planning imprimantes bambu ratés maintenance" },
   { href: "/admin/finances", label: "Argent", icon: Wallet, keywords: "finances factures dépenses marge urssaf seuils trésorerie export comptable" },
 ];
 const moreItems: Item[] = [
-  { href: "/admin/clients", label: "Clients", hint: "Leurs fiches et leurs commandes", icon: Users, keywords: "clients pros fiches étiquettes notes" },
-  { href: "/admin/boite", label: "Messages", hint: "Les emails reçus", icon: Mail, keywords: "boîte de réception mails emails messages contact répondre" },
   { href: "/admin/sav", label: "Problèmes clients", hint: "Pièce cassée, retour, réclamation", icon: LifeBuoy, keywords: "sav signalements réclamations retours réimpression" },
-  { href: "/admin/stock", label: "Filament et stock", hint: "Ce qu'il reste, ce qu'il faut racheter", icon: Cylinder, keywords: "stock filament bobines consommables buses" },
   { href: "/admin/promos", label: "Codes promo", hint: "Créer une réduction", icon: Percent, keywords: "réductions parrainage coupons" },
-  { href: "/admin/recurrentes", label: "Commandes régulières", hint: "Les pros qui recommandent souvent", icon: Repeat, keywords: "récurrentes pros abonnement commandes régulières" },
-  { href: "/admin/modeles", label: "Fichiers 3D", hint: "Ta bibliothèque de modèles", icon: Boxes, keywords: "modèles 3d stl 3mf bibliothèque fichiers modèles" },
   { href: "/admin/newsletter", label: "Email à tous", hint: "Écrire à tous les inscrits", icon: Newspaper, keywords: "newsletter abonnés emails envoi" },
   { href: "/admin/calendrier", label: "Calendrier", hint: "Les dates promises", icon: CalendarDays, keywords: "planning dates livraisons agenda" },
-  { href: "/admin/todo", label: "Liste de tâches", hint: "Ce que l'équipe doit faire", icon: ListTodo, keywords: "to-do tâches idées qui fait quoi" },
-  { href: "/admin/projets", label: "Projets", hint: "Salons, partenariats, idées", icon: FolderKanban, keywords: "kanban chantiers salon partenariat" },
   { href: "/admin/activite", label: "Historique", hint: "Qui a fait quoi", icon: History, keywords: "journal activité historique qui a fait quoi" },
   { href: "/admin/outils", label: "Outils", hint: "Calculer un prix, créer un QR code", icon: Wrench, keywords: "calculateur prix qr code" },
   { href: "/admin/parametres", label: "Réglages", hint: "Tarifs, textes des emails, équipe", icon: Settings, keywords: "paramètres tarifs prix réglages entreprise siret adresse" },
@@ -104,7 +93,7 @@ function toggleCollapsed() {
 const tabs: Item[] = [
   { href: "/admin", label: "Accueil", icon: LayoutDashboard },
   { href: "/admin/commandes", label: "Commandes", icon: Inbox },
-  { href: "/admin/produits", label: "Produits", icon: Store },
+  { href: "/admin/boite", label: "Messages", icon: Mail },
   { href: "/admin/atelier", label: "Impressions", icon: Printer },
 ];
 
@@ -416,17 +405,14 @@ export default function AdminShell({ email, name, manager, children }: { email: 
   );
 }
 
-// Palette de commandes : aller n'importe où, et chercher dans les données (commandes, clients, stock…).
+// Palette de commandes : aller n'importe où, et chercher dans les données (commandes, clients…).
 type Entry = { href: string; label: string; icon: LucideIcon; group: string; sub?: string; keywords?: string };
 
 const hitMeta: Record<SearchHit["kind"], { group: string; icon: LucideIcon }> = {
   commande: { group: "Commandes", icon: Inbox },
   client: { group: "Clients", icon: Users },
-  bobine: { group: "Stock", icon: Cylinder },
-  consommable: { group: "Stock", icon: Package },
   imprimante: { group: "Imprimantes", icon: Printer },
   sav: { group: "Problèmes clients", icon: LifeBuoy },
-  tache: { group: "Liste de tâches", icon: ListTodo },
 };
 
 const fold = (v: string) =>
@@ -512,7 +498,7 @@ function CommandPalette({ groups, onClose }: { groups: Group[]; onClose: () => v
               setQuery(e.target.value);
               setIndex(0);
             }}
-            placeholder="Page, client, commande, bobine…"
+            placeholder="Page, client, commande…"
             aria-label="Rechercher une page ou une donnée"
             className="h-12 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-muted/70 sm:text-[15px]"
           />

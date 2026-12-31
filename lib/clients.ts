@@ -24,6 +24,17 @@ export type ClientNote = {
 
 export type Account = { email: string; created_at: string; last_sign_in_at: string | null };
 
+// Une commande qui revient tous les mois ou plus (table recurring_orders, réservée à l'équipe).
+export type RegularOrder = {
+  id: string;
+  title: string;
+  lines: { label: string; qty: number; unit_cents: number }[];
+  every_months: number;
+  next_on: string;
+  active: boolean;
+  notes: string | null;
+};
+
 export type ClientSummary = {
   email: string;
   name: string;
@@ -34,6 +45,7 @@ export type ClientSummary = {
   isPro: boolean;
   proDiscountPct: number;
   hasAccount: boolean;
+  regular: boolean; // a une commande régulière
   accountSince: string | null;
   orders: number;
   open: number;
@@ -50,31 +62,33 @@ const DAY = 86_400_000;
 export const isInactive = (c: ClientSummary, now = new Date(), days = 90) =>
   c.lastOrder !== null && now.getTime() - new Date(c.lastOrder).getTime() > days * DAY;
 
-// Regroupe commandes, fiches enregistrées et comptes par email.
-export function buildClients(orders: AdminOrder[], records: ClientRecord[], accounts: Account[]): ClientSummary[] {
+// Une personne dont on ne connaît que l'adresse.
+export const newClient = (email: string): ClientSummary => ({
+  email,
+  name: email.split("@")[0],
+  company: null,
+  phone: null,
+  city: null,
+  tags: [],
+  isPro: false,
+  proDiscountPct: 0,
+  hasAccount: false,
+  regular: false,
+  accountSince: null,
+  orders: 0,
+  open: 0,
+  spentCents: 0,
+  firstOrder: null,
+  lastOrder: null,
+});
+
+// Regroupe commandes, fiches enregistrées, comptes et commandes régulières par email.
+type Regular = { customer_email: string; customer_name: string | null; customer_company: string | null };
+export function buildClients(orders: AdminOrder[], records: ClientRecord[], accounts: Account[], regulars: Regular[] = []): ClientSummary[] {
   const map = new Map<string, ClientSummary>();
   const get = (email: string) => {
     let c = map.get(email);
-    if (!c) {
-      c = {
-        email,
-        name: email.split("@")[0],
-        company: null,
-        phone: null,
-        city: null,
-        tags: [],
-        isPro: false,
-        proDiscountPct: 0,
-        hasAccount: false,
-        accountSince: null,
-        orders: 0,
-        open: 0,
-        spentCents: 0,
-        firstOrder: null,
-        lastOrder: null,
-      };
-      map.set(email, c);
-    }
+    if (!c) map.set(email, (c = newClient(email)));
     return c;
   };
 
@@ -97,6 +111,13 @@ export function buildClients(orders: AdminOrder[], records: ClientRecord[], acco
     const c = get(a.email);
     c.hasAccount = true;
     c.accountSince = a.created_at;
+  }
+  for (const r of regulars) {
+    const c = get(r.customer_email);
+    c.regular = true;
+    // Pas encore de commande : le nom noté avec la commande régulière.
+    if (!c.orders && r.customer_name) c.name = r.customer_name;
+    c.company ??= r.customer_company;
   }
   // La fiche enregistrée à la main a le dernier mot.
   for (const r of records) {

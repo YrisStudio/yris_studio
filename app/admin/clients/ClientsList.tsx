@@ -8,7 +8,7 @@ import { formatPrice } from "@/lib/site";
 
 const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "2-digit" });
 
-type Filter = "tous" | "pros" | "acheteurs" | "inactifs" | "comptes";
+type Filter = "tous" | "pros" | "acheteurs" | "reguliers" | "inactifs" | "comptes";
 type Sort = "recent" | "depense" | "commandes" | "nom";
 
 export default function ClientsList({ clients, nowIso }: { clients: ClientSummary[]; nowIso: string }) {
@@ -23,6 +23,7 @@ export default function ClientsList({ clients, nowIso }: { clients: ClientSummar
     tous: clients.length,
     pros: clients.filter((c) => c.isPro).length,
     acheteurs: clients.filter((c) => c.spentCents > 0).length,
+    reguliers: clients.filter((c) => c.regular).length,
     inactifs: clients.filter((c) => isInactive(c, now)).length,
     comptes: clients.filter((c) => c.hasAccount).length,
   };
@@ -33,6 +34,7 @@ export default function ClientsList({ clients, nowIso }: { clients: ClientSummar
       .filter((c) => {
         if (filter === "pros" && !c.isPro) return false;
         if (filter === "acheteurs" && c.spentCents === 0) return false;
+        if (filter === "reguliers" && !c.regular) return false;
         if (filter === "inactifs" && !isInactive(c, now)) return false;
         if (filter === "comptes" && !c.hasAccount) return false;
         if (tag && !c.tags.includes(tag)) return false;
@@ -66,6 +68,7 @@ export default function ClientsList({ clients, nowIso }: { clients: ClientSummar
               ["tous", "Tous"],
               ["acheteurs", "Acheteurs"],
               ["pros", "Pros"],
+              ["reguliers", "Réguliers"],
               ["inactifs", "Inactifs 90 j"],
               ["comptes", "Avec compte"],
             ] as const

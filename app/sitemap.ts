@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { persoProducts } from "@/lib/perso";
 import { getProducts } from "@/lib/products";
-import { site } from "@/lib/site";
+import { AIRSOFT, site } from "@/lib/site";
 
 export const revalidate = 3600;
 
@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(await getProducts()).map((p) => `/boutique/${p.slug}`),
     "/demande",
     "/entreprises",
-    "/airsoft",
+    ...(AIRSOFT ? ["/airsoft"] : []),
     "/signaler",
   ].map((path) => ({ url: `${site.url}${path}` }));
 }

@@ -1,29 +1,31 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Briefcase, History, Mail, MapPin, Phone, ShoppingBag, StickyNote, UserRound } from "lucide-react";
+import { ArrowLeft, Briefcase, History, Mail, MapPin, Phone, Repeat, ShoppingBag, StickyNote, UserRound } from "lucide-react";
 import ClientForm from "./ClientForm";
 import ClientNotes from "./ClientNotes";
+import RegularOrders from "./RegularOrders";
 import TagEditor from "./TagEditor";
+import OrderRow from "../../commandes/OrderRow";
 import { requireAdmin } from "@/lib/admin";
-import { buildClients } from "@/lib/clients";
+import { buildClients, newClient, type RegularOrder } from "@/lib/clients";
 import { getAccounts, getClientNotes, getClientRecord } from "@/lib/clients-server";
-import { getAllOrders } from "@/lib/orders";
-import { kindLabel, statusMeta } from "@/lib/orders-meta";
-import { formatPrice, orderRef, type OrderStatus } from "@/lib/site";
+import { getAllOrders, isLate } from "@/lib/orders";
+import { formatPrice, orderRef } from "@/lib/site";
+import { stepMeta, stepOf } from "@/lib/steps";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Client" };
 
 const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 
-function Section({ title, icon: Icon, children }: { title: string; icon: typeof Mail; children: React.ReactNode }) {
+function Section({ title, icon: Icon, id, flush, children }: { title: string; icon: typeof Mail; id?: string; flush?: boolean; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border border-line bg-panel">
+    <section id={id} className="scroll-mt-20 overflow-hidden rounded-lg border border-line bg-panel">
       <header className="flex items-center gap-2 border-b border-line px-4 py-2.5">
         <Icon size={14} className="text-muted" aria-hidden />
         <h2 className="text-[13px] font-medium">{title}</h2>
       </header>
-      <div className="p-4">{children}</div>
+      <div className={flush ? "" : "p-4"}>{children}</div>
     </section>
   );
 }
@@ -31,19 +33,26 @@ function Section({ title, icon: Icon, children }: { title: string; icon: typeof 
 export default async function ClientPage({ params }: { params: Promise<{ key: string }> }) {
   await requireAdmin();
   const email = decodeURIComponent((await params).key).trim().toLowerCase();
-  const [allOrders, record, accounts, notes] = await Promise.all([getAllOrders(), getClientRecord(email), getAccounts(), getClientNotes(email)]);
+  const supabase = await createClient();
+  // Avec les emails échangés, les signalements SAV et les commandes régulières de cette personne.
+  const [allOrders, record, accounts, notes, { data: mails }, { data: reports }, { data: regulars }] = await Promise.all([
+    getAllOrders(),
+    getClientRecord(email),
+    getAccounts(),
+    getClientNotes(email),
+    supabase.from("inbox_messages").select("id, direction, contact_name, subject, thread_key, received_at").eq("contact_email", email).order("received_at", { ascending: false }).limit(50),
+    supabase.from("reports").select("id, category, message, status, created_at").ilike("email", email).order("created_at", { ascending: false }).limit(30),
+    supabase.from("recurring_orders").select("id, customer_email, customer_name, customer_company, title, lines, every_months, next_on, active, notes").eq("customer_email", email).order("next_on"),
+  ]);
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
   const orders = allOrders.filter((o) => o.customer_email?.trim().toLowerCase() === email);
-  const client = buildClients(orders, record ? [record] : [], accounts.filter((a) => a.email === email)).find((c) => c.email === email);
+  // Quelqu'un qui a seulement écrit a aussi sa page : on y arrive depuis son message.
+  const writer = mails?.length ? { ...newClient(email), name: mails.find((m) => m.contact_name)?.contact_name ?? newClient(email).name } : null;
+  const client = buildClients(orders, record ? [record] : [], accounts.filter((a) => a.email === email), regulars ?? []).find((c) => c.email === email) ?? writer;
   if (!client) notFound();
 
-  // Emails échangés et signalements SAV de ce client.
-  const supabase = await createClient();
-  const [{ data: mails }, { data: reports }] = await Promise.all([
-    supabase.from("inbox_messages").select("id, direction, subject, thread_key, received_at").ilike("contact_email", email).order("received_at", { ascending: false }).limit(50),
-    supabase.from("reports").select("id, category, message, status, created_at").ilike("email", email).order("created_at", { ascending: false }).limit(30),
-  ]);
   const timeline = [
-    ...orders.map((o) => ({ id: `o-${o.id}`, at: o.created_at, kind: "Commande", dot: "bg-accent", text: `${orderRef(o.id)} · ${o.product_name ?? "Demande sur mesure"} · ${statusMeta[o.status as OrderStatus]?.label ?? o.status}`, href: `/admin/commandes/${o.id}` })),
+    ...orders.map((o) => ({ id: `o-${o.id}`, at: o.created_at, kind: "Commande", dot: "bg-accent", text: `${orderRef(o.id)} · ${o.product_name ?? "Demande sur mesure"} · ${stepMeta[stepOf(o)].action}`, href: `/admin/commandes/${o.id}` })),
     ...(mails ?? []).map((m) => ({ id: `m-${m.id}`, at: m.received_at, kind: m.direction === "in" ? "Email reçu" : "Email envoyé", dot: "bg-sky-400", text: m.subject || "(sans objet)", href: `/admin/boite?c=${encodeURIComponent(m.thread_key)}` })),
     ...(reports ?? []).map((r) => ({ id: `r-${r.id}`, at: r.created_at, kind: "SAV", dot: "bg-red-400", text: `${r.category} · ${String(r.message).slice(0, 90)}`, href: "/admin/sav" })),
     ...notes.map((n) => ({ id: `n-${n.id}`, at: n.created_at, kind: "Note", dot: "bg-amber-400", text: n.body.slice(0, 120), href: null as string | null })),
@@ -95,26 +104,20 @@ export default async function ClientPage({ params }: { params: Promise<{ key: st
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
-          <Section title={`Commandes (${orders.length})`} icon={ShoppingBag}>
+          <Section title={`Commandes (${orders.length})`} icon={ShoppingBag} flush>
             {orders.length === 0 ? (
-              <p className="text-[13px] text-muted">Pas encore de commande.</p>
+              <p className="p-4 text-[13px] text-muted">Pas encore de commande.</p>
             ) : (
               <ul className="divide-y divide-line">
                 {orders.map((o) => (
-                  <li key={o.id}>
-                    <Link href={`/admin/commandes/${o.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2 text-[13px] hover:text-accent">
-                      <span className="font-mono text-[11.5px] text-muted">{orderRef(o.id)}</span>
-                      <span className="min-w-0 flex-1 truncate">{o.product_name ?? o.details?.split("\n")[0] ?? kindLabel[o.kind]}</span>
-                      <span className={`rounded px-1.5 py-0.5 text-[11px] ${statusMeta[o.status as OrderStatus]?.pill ?? ""}`}>
-                        {statusMeta[o.status as OrderStatus]?.label ?? o.status}
-                      </span>
-                      <span className="w-20 text-right font-mono">{formatPrice(o.final_cents ?? o.estimated_cents)}</span>
-                      <span className="w-20 text-right text-[11.5px] text-muted">{dateFmt.format(new Date(o.created_at))}</span>
-                    </Link>
-                  </li>
+                  <OrderRow key={o.id} order={o} late={isLate(o)} note={orderRef(o.id)} />
                 ))}
               </ul>
             )}
+          </Section>
+
+          <Section title="Commandes régulières" icon={Repeat} id="regulieres">
+            <RegularOrders who={{ email: client.email, name: client.name, company: client.company }} list={(regulars ?? []) as RegularOrder[]} today={today} />
           </Section>
 
           <Section title="Notes internes" icon={StickyNote}>
@@ -151,10 +154,10 @@ export default async function ClientPage({ params }: { params: Promise<{ key: st
           <Section title="Contact" icon={UserRound}>
             <ul className="space-y-1.5 text-[13px]">
               <li>
-                <a href={`mailto:${client.email}`} className="flex items-center gap-2 hover:text-accent">
+                <Link href={`/admin/boite?${new URLSearchParams({ v: "nouveau", a: client.email })}`} className="flex items-center gap-2 hover:text-accent">
                   <Mail size={13} className="text-muted" aria-hidden />
                   <span className="truncate">{client.email}</span>
-                </a>
+                </Link>
               </li>
               {client.phone && (
                 <li>

@@ -558,6 +558,17 @@ export function valuesFromHash(p: PersoProduct, hash: string): PersoValues {
   return v;
 }
 
+// Les objets personnalisés d'une commande, avec tous leurs réglages (fiche d'impression, fichier 3D).
+export function persoItems(items: { slug: string; color: string; qty: number; opts?: PersoValues }[] | null | undefined) {
+  return (items ?? []).flatMap((item) => {
+    const product = persoBySlug(item.slug);
+    // Commandes passées avant le moteur : le prénom et « Fond / Lettres » étaient rangés à part.
+    const legacy = (item as { perso?: string }).perso;
+    const opts = item.opts ?? (legacy ? { texte: legacy, fond: item.color.split(" / ")[0], lettres: item.color.split(" / ")[1] } : null);
+    return product && opts ? [{ product, qty: item.qty, opts, values: { ...defaultValues(product), ...opts } }] : [];
+  });
+}
+
 // Clé stable pour reconnaître deux articles identiques dans le panier.
 export const valuesKey = (v: PersoValues | undefined) =>
   v ? JSON.stringify(Object.keys(v).sort().map((k) => [k, v[k]])) : "";

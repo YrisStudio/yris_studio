@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/app/admin/useAction";
 import { Send } from "lucide-react";
 import MailDialog, { type MailPreview } from "../MailDialog";
 import { savePrice } from "../actions";
@@ -37,7 +38,7 @@ export default function PriceForm({
   const [a, setA] = useState(toText(piece));
   const [b, setB] = useState(toText(shipping));
   const [ask, setAsk] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const pieceCents = toCents(a), shippingCents = toCents(b), total = pieceCents + shippingCents;
   const valid = Number.isFinite(total) && pieceCents > 0;

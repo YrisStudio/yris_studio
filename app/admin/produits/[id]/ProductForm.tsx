@@ -4,7 +4,7 @@ import { useActionState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Trash2 } from "lucide-react";
 import { deleteProduct, saveProduct, type ProductState } from "../actions";
-import { filamentMaterials, shopCategories, type Product } from "@/lib/site";
+import { AIRSOFT, filamentMaterials, shopCategories, type Product } from "@/lib/site";
 
 const field =
   "w-full rounded-md border border-line bg-bg/60 px-2.5 py-1.5 text-base text-fg outline-none transition placeholder:text-muted/50 focus:border-accent sm:text-[13px]";
@@ -56,7 +56,7 @@ export default function ProductForm({ product, collections }: { product: Product
           </label>
           {/* Rayon et sous-rayon en un seul choix : « Bureau › Pots à crayons ». */}
           <select id="p-cat" name="rayon" defaultValue={`${product?.category ?? "Maison"}|${product?.subcategory ?? ""}`} className={field}>
-            {shopCategories.map((c) => (
+            {shopCategories.filter((c) => AIRSOFT || c.id !== "Airsoft" || product?.category === "Airsoft").map((c) => (
               <optgroup key={c.id} label={c.label}>
                 <option value={`${c.id}|`}>{c.label} (sans sous-rayon)</option>
                 {c.subs.map((s) => (

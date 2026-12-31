@@ -27,7 +27,7 @@ export default async function AdminSettings() {
   // État des services branchés (sans jamais afficher les clés).
   const stripeKey = process.env.STRIPE_SECRET_KEY ?? "";
   const integrations = [
-    { name: "Base de données (Supabase)", ok: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL), note: "Comptes, commandes, stock, photos" },
+    { name: "Base de données (Supabase)", ok: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL), note: "Comptes, commandes, messages, photos" },
     { name: "Emails (Resend)", ok: emailEnabled(), note: "Emails clients et boîte de réception contact@" },
     { name: "Paiement (Stripe)", ok: stripeEnabled, note: stripeEnabled ? (stripeKey.startsWith("sk_live") ? "Mode réel : les paiements sont encaissés" : "Mode test : aucun vrai paiement") : "Les commandes passent sans paiement en ligne" },
     { name: "Clé serveur Supabase", ok: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY), note: "Webhook Stripe, fichiers des demandes, parrainage" },

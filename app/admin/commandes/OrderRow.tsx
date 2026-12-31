@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { AdminOrder } from "@/lib/orders";
-import { formatPrice } from "@/lib/site";
+import { formatPrice, shortDay } from "@/lib/site";
 import { stepMeta, stepOf } from "@/lib/steps";
 
-const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
-
-// Une commande sur une ligne : quoi, pour qui, combien, et ce qu'il y a à faire.
-export default function OrderRow({ order: o, late }: { order: AdminOrder; late: boolean }) {
+// Une commande sur une ligne : quoi, pour qui, combien, et ce qu'il y a à faire. note : à la place du nom du client.
+export default function OrderRow({ order: o, late, note }: { order: AdminOrder; late: boolean; note?: string }) {
   const meta = stepMeta[stepOf(o)];
   const cents = o.final_cents ?? o.estimated_cents;
   return (
@@ -16,7 +14,7 @@ export default function OrderRow({ order: o, late }: { order: AdminOrder; late: 
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-medium">{o.product_name ?? o.details?.split("\n")[0]?.slice(0, 80) ?? "Demande sans titre"}</span>
           <span className="block truncate text-[13px] text-muted">
-            {o.customer_name ?? "Client"} · {dateFmt.format(new Date(o.created_at))}
+            {note ?? o.customer_name ?? "Client"} · {shortDay(o.created_at)}
             {o.assigned_to && ` · pour ${o.assigned_to}`}
           </span>
           <span className="mt-1.5 flex flex-wrap gap-1.5 text-[12.5px]">

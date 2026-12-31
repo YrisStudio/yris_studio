@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useActionState, useRef, useState } from "react";
+import { useAction } from "@/app/admin/useAction";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, FileText, ImagePlus, LoaderCircle, Printer, RotateCcw, X } from "lucide-react";
@@ -21,7 +22,7 @@ export function FinishedPhotos({ id, photos }: { id: string; photos: { path: str
   const router = useRouter();
   const gallery = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,7 +95,7 @@ export function FinishedPhotos({ id, photos }: { id: string; photos: { path: str
 // Facture : numéro définitif + PDF à imprimer.
 export function InvoiceBox({ id, number, date, canIssue }: { id: string; number: string | null; date: string | null; canIssue: boolean }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const [msg, setMsg] = useState<ExtraState>({ status: "idle" });
   return (
     <div className="flex flex-wrap items-center gap-2 text-[13px]">

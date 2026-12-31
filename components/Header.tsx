@@ -9,7 +9,7 @@ import { mainBtn } from "@/components/ui";
 import { cartCount, setCartOpen, useCart } from "@/lib/cart";
 import { useEspace } from "@/lib/espace";
 import { createClient } from "@/lib/supabase/client";
-import { nav, phoneHref, proQuoteHref, site } from "@/lib/site";
+import { AIRSOFT, nav, phoneHref, proQuoteHref, site } from "@/lib/site";
 
 const icon = "relative grid size-11 place-items-center rounded-full transition hover:bg-fg/[0.06] focus-visible:outline-3 focus-visible:outline-accent";
 
@@ -112,7 +112,7 @@ export default function Header() {
       {open && (
         <div id="menu-mobile" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)} className="flex h-[calc(100dvh-4rem)] flex-col overflow-y-auto bg-bg px-5 pb-8 pt-4 md:hidden">
           <nav aria-label="Navigation mobile" className="flex flex-col">
-            {[...links, { href: "/airsoft", label: "Airsoft" }, ...(loggedIn !== null ? [account] : [])].map((l, i) => (
+            {[...links, ...(AIRSOFT ? [{ href: "/airsoft", label: "Airsoft" }] : []), ...(loggedIn !== null ? [account] : [])].map((l, i) => (
               <Link
                 key={l.label}
                 href={l.href}

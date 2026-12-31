@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useAction } from "@/app/admin/useAction";
 import Link from "next/link";
 import { LoaderCircle, Send } from "lucide-react";
 import { saveQuote } from "../actions";
@@ -36,7 +37,7 @@ export default function QuoteBuilder({
     finishingMinutes: initial.finishingMinutes ? String(initial.finishingMinutes) : "",
     discountPct: initial.discountPct ? String(initial.discountPct).replace(".", ",") : "",
   }));
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const quote = useMemo(() => computeQuote(sanitizeInputs(inputs), tariffs), [inputs, tariffs]);
 

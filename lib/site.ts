@@ -218,6 +218,10 @@ export const shopCategories = [
   },
 ] as const;
 
+// L'univers airsoft (page /airsoft, ses articles, ses liens) est caché depuis le 30/12/2026, sur le site et dans le
+// gestionnaire. Rien n'est supprimé : mettre true le fait revenir partout.
+export const AIRSOFT: boolean = false;
+
 export type Category = (typeof shopCategories)[number]["id"];
 
 export const categories: Category[] = shopCategories.map((c) => c.id);
@@ -292,6 +296,15 @@ export const shortPrice = (cents: number | null) => formatPrice(cents).replace(/
 export const orderStatuses = ["reçue", "devis envoyé", "en impression", "terminée", "annulée"] as const;
 export type OrderStatus = (typeof orderStatuses)[number];
 
+// « 29 déc. », avec l'année quand ce n'est pas celle en cours.
+const TZ = "Europe/Paris";
+const dayFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: TZ });
+const yearFmt = new Intl.DateTimeFormat("fr-FR", { year: "numeric", timeZone: TZ });
+export function shortDay(iso: string) {
+  const d = new Date(iso), year = yearFmt.format(d);
+  return dayFmt.format(d) + (year === yearFmt.format(new Date()) ? "" : ` ${year}`);
+}
+
 // Référence courte d'une commande, à communiquer au client (#A1B2C3D4).
 export const orderRef = (id: string) => `#${id.slice(0, 8).toUpperCase()}`;
 
@@ -302,5 +315,5 @@ export const reportCategories = [
   { id: "autre", label: "Autre chose" },
 ] as const;
 
-// Matériaux possibles pour une bobine de filament (stock du gestionnaire).
+// Matériaux au choix sur la fiche d'un produit.
 export const filamentMaterials = ["PLA", "PETG", "ABS", "ASA", "TPU", "Autre"] as const;
